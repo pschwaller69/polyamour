@@ -29,6 +29,23 @@ async function resolveReport(ctx: Ctx, report: unknown, resolution: string) {
     ctx.userId,
     idOf(report),
   ]);
+  await informReporter(idOf(report), 'resolved');
+}
+
+/**
+ * Informe l'auteur·rice d'un signalement de la décision (art. 16 §5 du DSA), sans détailler
+ * la sanction éventuelle, qui ne regarde que la personne visée.
+ */
+async function informReporter(reportId: string, status: 'resolved' | 'dismissed') {
+  const r = await one<{ reporter_id: string | null }>('SELECT reporter_id FROM reports WHERE id = ?', [reportId]);
+  if (!r?.reporter_id) return;
+  await notifyMember(
+    r.reporter_id,
+    'signalement',
+    status === 'resolved'
+      ? 'Ton signalement a été examiné par l’équipe de modération et des mesures ont été prises. Merci de veiller sur la communauté.'
+      : 'Ton signalement a été examiné par l’équipe de modération : nous n’avons pas constaté de manquement à la charte. Merci de ta vigilance.',
+  );
 }
 
 export const moderationActions: Record<string, ActionDef> = {
@@ -310,6 +327,7 @@ export const moderationActions: Record<string, ActionDef> = {
         const open = await one("SELECT 1 AS x FROM reports WHERE target_type = ? AND target_id = ? AND status = 'open' LIMIT 1", [r!.target_type, r!.target_id]);
         if (!open) await q(`UPDATE ${r!.target_type === 'post' ? 'posts' : 'comments'} SET auto_hidden = 0 WHERE id = ?`, [r!.target_id]);
       }
+      await informReporter(id, status);
       await logModeration(ctx.userId, `signalement_${status}`, r!.target_user_id, 'report', id, resolution);
       return { ok: true };
     },

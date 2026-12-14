@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LEGAL } from '@/lib/legal';
 import { Logo } from './Logo';
 
-export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+export function LegalPage({ title, updated = LEGAL.updated, children }: { title: string; updated?: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
       <Link href="/" className="mb-8 inline-block">
@@ -16,5 +17,20 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <Link href="/confidentialite" className="underline">Confidentialité</Link> · <Link href="/mentions-legales" className="underline">Mentions légales</Link>
       </p>
     </div>
+  );
+}
+
+/** Affiche la valeur si elle est renseignée dans src/lib/legal.ts, sinon un repère « à compléter » bien visible. */
+export function Fill({ value, label }: { value: string | null | undefined; label: string }) {
+  if (value) return <>{value}</>;
+  return <mark className="rounded bg-amber-100 px-1 text-amber-900">[à compléter : {label}]</mark>;
+}
+
+/** Lien e-mail cliquable. */
+export function Mail({ to }: { to: string }) {
+  return (
+    <a href={`mailto:${to}`} className="underline">
+      {to}
+    </a>
   );
 }

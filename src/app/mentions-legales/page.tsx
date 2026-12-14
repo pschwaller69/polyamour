@@ -1,22 +1,82 @@
-import { LegalPage } from '@/components/LegalPage';
+import { Fill, LegalPage, Mail } from '@/components/LegalPage';
+import { LEGAL } from '@/lib/legal';
 
 export const metadata = { title: 'Mentions légales' };
 
 export default function Mentions() {
+  const e = LEGAL.editor;
   return (
-    <LegalPage title="Mentions légales" updated="13 décembre 2026">
-      <h2>Éditeur</h2>
-      <p>[Nom ou raison sociale] · [Forme juridique, capital] · [Adresse] · [SIREN / RCS] · [E-mail de contact]</p>
-      <p>Directeur ou directrice de la publication : [Nom].</p>
+    <LegalPage title="Mentions légales">
+      <p>
+        Conformément à l’article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique (LCEN), voici les
+        informations relatives à l’éditeur et à l’hébergeur du service {LEGAL.site.name}, accessible à l’adresse {LEGAL.site.url} et sous forme
+        d’application installable.
+      </p>
+
+      <h2>Éditeur du service</h2>
+      <ul>
+        <li>
+          <Fill value={e.name} label="raison sociale, ou prénom et nom suivis de « EI »" />
+          {e.kind !== 'personne' && (
+            <>
+              {' '}
+              · <Fill value={e.legalForm} label="forme juridique et capital social" />
+            </>
+          )}
+        </li>
+        <li>
+          Adresse : <Fill value={e.address} label="adresse postale" />
+        </li>
+        <li>
+          Immatriculation : <Fill value={e.registration} label="SIREN et RCS, ou RNE" />
+          {e.vat && <> · TVA intracommunautaire : {e.vat}</>}
+        </li>
+        <li>
+          Téléphone : <Fill value={e.phone} label="numéro de téléphone" />
+        </li>
+        <li>
+          E-mail : <Mail to={LEGAL.contactEmail} />
+        </li>
+        <li>
+          Directeur ou directrice de la publication : <Fill value={e.publicationDirector} label="nom" />
+        </li>
+      </ul>
+
       <h2>Hébergement</h2>
       <p>
-        Application et données : O2SWITCH SAS, Chemin des Pardiaux, 63000 Clermont-Ferrand, France · o2switch.fr. Les serveurs sont situés
-        en France.
+        L’application, la base de données, les photos et les e-mails sont hébergés par {LEGAL.host.name}, {LEGAL.host.address} · téléphone{' '}
+        {LEGAL.host.phone} · {LEGAL.host.url.replace('https://', '')}. Les serveurs sont situés en France.
       </p>
+
+      <h2>Point de contact unique</h2>
+      <p>
+        Conformément aux articles 11 et 12 du règlement européen sur les services numériques (DSA), les autorités comme les membres peuvent
+        nous écrire en français à <Mail to={LEGAL.contactEmail} />.
+      </p>
+
       <h2>Signalement de contenus illicites</h2>
       <p>
-        Tout contenu illicite peut être signalé depuis l’application ou à [e-mail de contact]. Les contenus pédocriminels, terroristes ou
-        haineux peuvent aussi être signalés sur la plateforme officielle Pharos : internet-signalement.gouv.fr.
+        Tout contenu peut être signalé depuis l’application (bouton « Signaler » sur un profil, une photo, un message, une publication ou un
+        commentaire). Toute personne, même non membre, peut aussi signaler un contenu qu’elle estime illicite en écrivant à{' '}
+        <Mail to={LEGAL.contactEmail} />, en indiquant : l’adresse ou la description précise du contenu, les raisons pour lesquelles il est
+        illicite, ses nom et adresse e-mail, et une déclaration de bonne foi. Nous accusons réception et informons l’auteur·rice du signalement
+        de la décision prise.
+      </p>
+      <p>
+        Les contenus pédocriminels, terroristes, haineux ou la diffusion d’images intimes sans consentement peuvent également être signalés sur
+        la plateforme officielle Pharos : internet-signalement.gouv.fr. En cas de danger immédiat, appelez le 17 (ou le 112).
+      </p>
+
+      <h2>Propriété intellectuelle</h2>
+      <p>
+        La marque, le logo, les textes et l’interface de {LEGAL.site.name} sont protégés. Les contenus publiés par les membres (photos,
+        textes) restent leur propriété : voir les conditions générales d’utilisation.
+      </p>
+
+      <h2>Données personnelles</h2>
+      <p>
+        Le traitement des données personnelles est décrit dans la <a href="/confidentialite" className="underline">politique de
+        confidentialité</a>. Le site n’utilise aucun cookie publicitaire ni de mesure d’audience.
       </p>
     </LegalPage>
   );

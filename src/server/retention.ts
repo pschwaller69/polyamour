@@ -7,7 +7,7 @@ import { mails, sendMail, siteUrl } from './mail';
  * Durées de conservation (voir politique de confidentialité) :
  * - comptes inactifs depuis 2 ans : supprimés (e-mail d'avertissement 30 jours avant) ;
  * - inscriptions jamais finalisées depuis 90 jours : supprimées ;
- * - journal de modération : 1 an ; demandes de vérification closes : 30 jours ;
+ * - journal de modération et signalements traités : 1 an ; demandes de vérification closes : 30 jours ;
  * - sessions, jetons et compteurs anti-abus expirés.
  */
 export async function purgeRetention() {
@@ -45,6 +45,7 @@ export async function purgeRetention() {
   for (const v of verifs) await removeFile('verifications', v.path);
   out.verifications = (await exec("DELETE FROM verification_requests WHERE status IN ('approved', 'rejected') AND decided_at < UTC_TIMESTAMP(3) - INTERVAL 30 DAY")).affectedRows;
   out.journal = (await exec('DELETE FROM moderation_log WHERE created_at < UTC_TIMESTAMP(3) - INTERVAL 1 YEAR')).affectedRows;
+  out.signalements = (await exec("DELETE FROM reports WHERE status <> 'open' AND handled_at < UTC_TIMESTAMP(3) - INTERVAL 1 YEAR")).affectedRows;
   await exec('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
   await exec('DELETE FROM auth_tokens WHERE expires_at < UTC_TIMESTAMP(3) - INTERVAL 1 DAY');
   await exec('DELETE FROM rate_events WHERE created_at < UTC_TIMESTAMP(3) - INTERVAL 1 DAY');
