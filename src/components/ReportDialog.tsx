@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { REPORT_REASONS } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import { Alert, Button, Field, inputClass, Modal } from './ui';
 
 export type ReportTarget = { type: 'profile' | 'photo' | 'message' | 'post' | 'comment'; id: string; userId?: string };
@@ -38,18 +38,9 @@ export function ReportDialog({
     setBusy(true);
     setError(null);
     try {
-      const sb = supabase();
-      const { error: e1 } = await sb.rpc('create_report', {
-        p_target_type: target.type,
-        p_target_id: target.id,
-        p_reason: reason,
-        p_details: details,
-      });
-      if (e1) throw e1;
+      await call('report', { type: target.type, id: target.id, reason, details });
       if (block && target.userId) {
-        const { data: u } = await sb.auth.getUser();
-        const { error: e2 } = await sb.from('blocks').insert({ blocker_id: u.user?.id, blocked_id: target.userId });
-        if (e2 && !e2.message.includes('duplicate')) throw e2;
+        await call('block', { id: target.userId });
         onBlocked?.();
       }
       setDone(true);

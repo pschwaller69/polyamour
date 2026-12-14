@@ -8,12 +8,12 @@ import { ButtonLink } from '@/components/ui';
 import { CHARTER } from '@/lib/labels';
 
 export default function Home() {
-  const { session, profile, loading } = useAuth();
+  const { userId, profile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && session) router.replace(routeFor(profile));
-  }, [loading, session, profile, router]);
+    if (!loading && userId) router.replace(routeFor(profile));
+  }, [loading, userId, profile, router]);
 
   return (
     <div className="min-h-dvh">

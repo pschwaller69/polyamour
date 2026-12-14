@@ -6,7 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { ProfileDossier } from '@/components/ModTools';
 import { Alert, Badge, Button, Card, inputClass, Spinner } from '@/components/ui';
 import { formatDate, label, NOTICE_LABELS, REPORT_REASONS, SEVERITY, STATUS_LABELS } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { Notice, Photo, Profile, Report } from '@/lib/types';
 
 interface MemberFile {
@@ -31,24 +31,27 @@ export default function MemberFilePage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase().rpc('mod_member_file', { p_user: id });
-    if (error) setError(errorMessage(error));
-    else setFile(data as MemberFile);
+    try {
+      setFile(await call<MemberFile>('modMemberFile', { user: id }));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
   }, [id]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const run = async (fn: () => PromiseLike<{ error: unknown }>) => {
+  const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
-    const { error } = await fn();
-    if (error) setError(errorMessage(error));
-    else {
+    try {
+      await fn();
       setMsg('');
       setNote('');
       await load();
+    } catch (e) {
+      setError(errorMessage(e));
     }
     setBusy(false);
   };
@@ -97,18 +100,18 @@ export default function MemberFilePage() {
         <h2 className="font-bold">Décision</h2>
         <textarea className={inputClass} rows={2} placeholder="Motivation envoyée au membre (obligatoire)" value={msg} onChange={(e) => setMsg(e.target.value)} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => run(() => supabase().rpc('mod_sanction', { p_user: id, p_kind: 'avertissement', p_message: msg }))}>
+          <Button variant="secondary" disabled={busy} onClick={() => run(() => call('modSanction', { user: id, kind: 'avertissement', message: msg }))}>
             Avertir
           </Button>
           <input type="number" min={1} max={365} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-16 rounded-lg border border-ink-200 px-2 py-2 text-sm" aria-label="Jours" />
-          <Button variant="secondary" disabled={busy} onClick={() => run(() => supabase().rpc('mod_sanction', { p_user: id, p_kind: 'suspension', p_message: msg, p_days: days }))}>
+          <Button variant="secondary" disabled={busy} onClick={() => run(() => call('modSanction', { user: id, kind: 'suspension', message: msg, days: days }))}>
             Suspendre {days} j
           </Button>
-          <Button variant="danger" disabled={busy} onClick={() => run(() => supabase().rpc('mod_sanction', { p_user: id, p_kind: 'bannissement', p_message: msg }))}>
+          <Button variant="danger" disabled={busy} onClick={() => run(() => call('modSanction', { user: id, kind: 'bannissement', message: msg }))}>
             Bannir
           </Button>
           {['suspended', 'banned', 'refused'].includes(p.status) && (
-            <Button disabled={busy} onClick={() => run(() => supabase().rpc('mod_lift_sanction', { p_user: id, p_message: msg || null }))}>
+            <Button disabled={busy} onClick={() => run(() => call('modLiftSanction', { user: id, message: msg || null }))}>
               Lever la mesure
             </Button>
           )}
@@ -117,7 +120,7 @@ export default function MemberFilePage() {
           <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3">
             <span className="text-sm font-semibold text-ink-600">Rôle (admin) :</span>
             {(['member', 'moderator', 'admin'] as const).map((r) => (
-              <Button key={r} variant={p.role === r ? 'primary' : 'secondary'} disabled={busy} onClick={() => run(() => supabase().rpc('admin_set_role', { p_user: id, p_role: r }))}>
+              <Button key={r} variant={p.role === r ? 'primary' : 'secondary'} disabled={busy} onClick={() => run(() => call('adminSetRole', { user: id, role: r }))}>
                 {r === 'member' ? 'Membre' : r === 'moderator' ? 'Modérateur·rice' : 'Admin'}
               </Button>
             ))}
@@ -129,7 +132,7 @@ export default function MemberFilePage() {
         <h2 className="font-bold">Notes internes (invisibles pour le membre)</h2>
         <div className="flex gap-2">
           <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ajouter une note" />
-          <Button disabled={!note.trim() || busy} onClick={() => run(() => supabase().rpc('mod_add_note', { p_user: id, p_note: note }))}>
+          <Button disabled={!note.trim() || busy} onClick={() => run(() => call('modAddNote', { user: id, note: note }))}>
             Ajouter
           </Button>
         </div>

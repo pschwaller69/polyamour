@@ -29,14 +29,14 @@ export default function Privacy() {
       <ul>
         <li>Pas de nom de famille ni de téléphone. Ta position est réduite au centre de ta ville et les distances sont arrondies à 5 km.</li>
         <li>Les métadonnées des photos (dont la position GPS) sont supprimées avant envoi.</li>
-        <li>Les photos ne sont jamais publiques : elles sont servies aux membres validé·es par des liens temporaires.</li>
-        <li>Données hébergées dans l’Union européenne, chiffrées en transit et au repos. Accès de l’équipe de modération limité au nécessaire.</li>
+        <li>Les photos ne sont jamais publiques : le serveur vérifie à chaque affichage que la personne qui les demande est un membre validé·e.</li>
+        <li>Données hébergées en France (o2switch, Clermont-Ferrand), chiffrées en transit (HTTPS). Mots de passe stockés sous forme d’empreinte (scrypt). Accès de l’équipe de modération limité au nécessaire.</li>
         <li>Notifications sans contenu, et aucune connexion aux réseaux sociaux.</li>
       </ul>
       <h2>Sous-traitants</h2>
       <ul>
-        <li>Supabase (base de données, fichiers, authentification), région Union européenne.</li>
-        <li>[Hébergeur de l’application, ex. Vercel, région UE].</li>
+        <li>o2switch (hébergement de l’application, de la base de données, des photos et des e-mails), France.</li>
+        <li>Services de notification de ton navigateur (Google, Mozilla, Apple), uniquement si tu actives les notifications : le message ne contient ni nom ni contenu.</li>
         <li>[Si activé : Sightengine, détection automatique de nudité sur les photos de profil.]</li>
         <li>Open-Meteo (recherche de ville : seul le nom tapé est transmis).</li>
       </ul>

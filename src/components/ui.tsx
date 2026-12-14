@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { signedUrls, type Bucket } from '@/lib/photos';
+import { fileUrl, type Bucket } from '@/lib/photos';
 
 export function Button({
   variant = 'primary',
@@ -128,18 +128,10 @@ export function VerifiedBadge() {
 
 /** Image privée servie par lien signé temporaire. */
 export function PrivateImage({ bucket = 'photos', path, alt, className = '' }: { bucket?: Bucket; path: string | null; alt: string; className?: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    if (!path) return;
-    signedUrls(bucket, [path]).then((m) => alive && setUrl(m[path] ?? null));
-    return () => {
-      alive = false;
-    };
-  }, [bucket, path]);
-  if (!path || !url) return <div className={`bg-gradient-to-br from-plum-100 to-rose-100 ${className}`} aria-label={alt} />;
+  const [failed, setFailed] = useState(false);
+  if (!path || failed) return <div className={`bg-gradient-to-br from-plum-100 to-rose-100 ${className}`} aria-label={alt} />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className={`object-cover ${className}`} loading="lazy" />;
+  return <img src={fileUrl(bucket, path)} alt={alt} className={`object-cover ${className}`} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 export function Avatar({ path, name, size = 40 }: { path: string | null; name: string; size?: number }) {

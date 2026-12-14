@@ -5,12 +5,12 @@ import { Suspense, useEffect, useState } from 'react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { routeFor, useAuth } from '@/components/AuthProvider';
 import { Alert, Button, Field, inputClass } from '@/components/ui';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { session, profile, loading, refresh } = useAuth();
+  const { userId, profile, loading, refresh } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,20 +18,23 @@ function LoginForm() {
   const [magicSent, setMagicSent] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) {
+    if (!loading && userId) {
       const next = params.get('suite');
       const target = routeFor(profile);
       router.replace(target === '/decouvrir' && next?.startsWith('/') ? next : target);
     }
-  }, [loading, session, profile, params, router]);
+  }, [loading, userId, profile, params, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await supabase().auth.signInWithPassword({ email, password });
-    if (error) setError(errorMessage(error));
-    else await refresh();
+    try {
+      await call('login', { email, password });
+      await refresh();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
     setBusy(false);
   };
 
@@ -42,12 +45,12 @@ function LoginForm() {
     }
     setBusy(true);
     setError(null);
-    const { error } = await supabase().auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/connexion` },
-    });
-    if (error) setError(errorMessage(error));
-    else setMagicSent(true);
+    try {
+      await call('magicLink', { email });
+      setMagicSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
     setBusy(false);
   };
 

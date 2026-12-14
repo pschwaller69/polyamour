@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { Alert, Button, Field, inputClass } from '@/components/ui';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 
 export default function ForgotPage() {
   const [email, setEmail] = useState('');
@@ -13,9 +13,13 @@ export default function ForgotPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/nouveau-mot-de-passe` });
-    if (error) setError(errorMessage(error));
-    else setSent(true);
+    setError(null);
+    try {
+      await call('forgotPassword', { email });
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
     setBusy(false);
   };
 

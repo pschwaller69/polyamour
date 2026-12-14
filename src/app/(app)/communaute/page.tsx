@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { Feed } from '@/components/Community';
 import { Chip } from '@/components/ui';
-import { supabase } from '@/lib/supabase';
+import { call } from '@/lib/api';
 import type { Group } from '@/lib/types';
 
 export default function CommunityPage() {
@@ -15,9 +15,12 @@ export default function CommunityPage() {
 
   useEffect(() => {
     if (!profile) return;
-    const sb = supabase();
-    sb.from('groups').select('*').eq('archived', false).order('kind').order('name').then(({ data }) => setGroups((data as Group[]) ?? []));
-    sb.from('group_members').select('group_id').eq('user_id', profile.id).then(({ data }) => setMine((data ?? []).map((r) => r.group_id as string)));
+    call<{ groups: Group[]; mine: string[] }>('groups')
+      .then((r) => {
+        setGroups(r.groups);
+        setMine(r.mine);
+      })
+      .catch(() => {});
   }, [profile]);
 
   return (

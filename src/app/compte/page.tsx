@@ -8,14 +8,14 @@ import { NoticesList } from '@/components/Notices';
 import { Button, Card, Spinner } from '@/components/ui';
 
 export default function AccountStatus() {
-  const { session, profile, loading, signOut } = useAuth();
+  const { userId, profile, loading, signOut } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
-    if (!session) router.replace('/connexion');
+    if (!userId) router.replace('/connexion');
     else if (!profile || isUsable(profile) || ['draft', 'needs_info', 'pending'].includes(profile.status)) router.replace(routeFor(profile));
-  }, [loading, session, profile, router]);
+  }, [loading, userId, profile, router]);
 
   if (loading || !profile) return <Spinner />;
 

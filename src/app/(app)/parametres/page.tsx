@@ -8,7 +8,7 @@ import { NoticesList } from '@/components/Notices';
 import { Alert, Badge, Button, Card } from '@/components/ui';
 import { formatDate, REPORT_REASONS } from '@/lib/labels';
 import { currentSubscription, disablePush, enablePush, pushAvailable } from '@/lib/push';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 
 function PushToggle({ userId }: { userId: string }) {
   const [on, setOn] = useState<boolean | null>(null);
@@ -27,7 +27,7 @@ function PushToggle({ userId }: { userId: string }) {
           setError(null);
           try {
             if (on) await disablePush();
-            else await enablePush(userId);
+            else await enablePush();
             setOn(!on);
           } catch (e) {
             setError(errorMessage(e));
@@ -44,8 +44,7 @@ function PushToggle({ userId }: { userId: string }) {
 function Blocked() {
   const [rows, setRows] = useState<{ blocked_id: string; display_name: string; created_at: string }[]>([]);
   const load = useCallback(async () => {
-    const { data } = await supabase().rpc('my_blocks');
-    setRows((data as typeof rows) ?? []);
+    setRows(await call<typeof rows>('myBlocks').catch(() => []));
   }, []);
   useEffect(() => {
     void load();
@@ -59,8 +58,7 @@ function Blocked() {
           <Button
             variant="ghost"
             onClick={async () => {
-              const { data: u } = await supabase().auth.getUser();
-              await supabase().from('blocks').delete().eq('blocker_id', u.user!.id).eq('blocked_id', r.blocked_id);
+              await call('unblock', { id: r.blocked_id }).catch(() => {});
               await load();
             }}
           >
@@ -75,13 +73,9 @@ function Blocked() {
 function MyReports({ userId }: { userId: string }) {
   const [rows, setRows] = useState<{ id: string; reason: string; status: string; created_at: string }[]>([]);
   useEffect(() => {
-    supabase()
-      .from('reports')
-      .select('id, reason, status, created_at')
-      .eq('reporter_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(20)
-      .then(({ data }) => setRows((data as typeof rows) ?? []));
+    call<typeof rows>('myReports')
+      .then(setRows)
+      .catch(() => {});
   }, [userId]);
   if (!rows.length) return <p className="text-sm text-ink-500">Aucun signalement envoyé.</p>;
   return (

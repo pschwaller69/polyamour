@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { routeFor, useAuth } from '@/components/AuthProvider';
 import { Alert, Button, Field, inputClass } from '@/components/ui';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 
 export default function SignupPage() {
   const router = useRouter();
-  const { session, profile, loading } = useAuth();
+  const { userId, profile, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [adult, setAdult] = useState(false);
@@ -18,8 +18,8 @@ export default function SignupPage() {
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) router.replace(routeFor(profile));
-  }, [loading, session, profile, router]);
+    if (!loading && userId) router.replace(routeFor(profile));
+  }, [loading, userId, profile, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,14 +29,12 @@ export default function SignupPage() {
     }
     setBusy(true);
     setError(null);
-    const { data, error } = await supabase().auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/bienvenue` },
-    });
-    if (error) setError(errorMessage(error));
-    else if (data.session) router.replace('/bienvenue');
-    else setSent(true);
+    try {
+      await call('signup', { email, password });
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
     setBusy(false);
   };
 

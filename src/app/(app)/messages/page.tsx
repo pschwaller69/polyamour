@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { Avatar, EmptyState, Spinner, VerifiedBadge } from '@/components/ui';
 import { timeAgo } from '@/lib/labels';
-import { supabase } from '@/lib/supabase';
+import { call } from '@/lib/api';
 import type { MatchRow } from '@/lib/types';
 
 export default function Messages() {
@@ -12,15 +12,19 @@ export default function Messages() {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
 
   useEffect(() => {
-    const sb = supabase();
-    const load = () => sb.rpc('list_matches').then(({ data }) => setRows((data as MatchRow[]) ?? []));
+    // Actualisation régulière (toutes les 10 s quand l'onglet est visible)
+    const load = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const r = await call<MatchRow[]>('matches').catch(() => null);
+      if (r) setRows(r);
+    };
     void load();
-    const ch = sb
-      .channel('messages-list')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches' }, () => void load())
-      .subscribe();
-    return () => void sb.removeChannel(ch);
+    const t = setInterval(load, 10_000);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', load);
+    };
   }, []);
 
   if (!rows) return <Spinner />;

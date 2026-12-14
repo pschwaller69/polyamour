@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { ReportDialog, type ReportTarget } from '@/components/ReportDialog';
 import { Alert, Avatar, Button, EmptyState, Modal, Spinner } from '@/components/ui';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { MemberCard, Message } from '@/lib/types';
 
 export default function Conversation() {
@@ -22,37 +22,47 @@ export default function Conversation() {
   const [report, setReport] = useState<ReportTarget | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
+  const lastAt = useRef<string | null>(null);
+
   const markRead = useCallback(async () => {
-    // Un appel Supabase ne part que lorsqu'il est attendu (await)
-    await supabase().rpc('mark_match_read', { p_match: id });
+    await call('markRead', { id }).catch(() => {});
   }, [id]);
 
   useEffect(() => {
     if (!me) return;
-    const sb = supabase();
-    (async () => {
-      const { data: m } = await sb.from('matches').select('user_a, user_b').eq('id', id).maybeSingle();
-      if (!m) return setOther(null);
-      const otherId = m.user_a === me ? m.user_b : m.user_a;
-      const [{ data: c }, { data: msgs }] = await Promise.all([
-        sb.from('member_cards').select('*').eq('id', otherId).maybeSingle(),
-        sb.from('messages').select('*').eq('match_id', id).order('created_at').limit(500),
-      ]);
-      setOther((c as MemberCard) ?? null);
-      setMessages((msgs as Message[]) ?? []);
-      void markRead();
-    })();
-
-    const ch = sb
-      .channel(`conv-${id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${id}` }, (payload) => {
-        const msg = payload.new as Message;
-        setMessages((list) => (list.some((x) => x.id === msg.id) ? list : [...list, msg]));
-        if (msg.sender_id !== me) void markRead();
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'matches', filter: `id=eq.${id}` }, () => setOther(null))
-      .subscribe();
-    return () => void sb.removeChannel(ch);
+    let alive = true;
+    lastAt.current = null;
+    type Conv = { other: MemberCard | null; messages: Message[]; read_up_to: string | null };
+    const load = async (first = false) => {
+      if (!first && document.visibilityState === 'hidden') return;
+      let c: Conv;
+      try {
+        c = await call<Conv>('conversation', { id, after: lastAt.current });
+      } catch (e) {
+        if (alive && (e as { status?: number }).status === 404) setOther(null);
+        return;
+      }
+      if (!alive) return;
+      setOther(c.other);
+      if (c.messages.length) lastAt.current = c.messages[c.messages.length - 1].created_at;
+      setMessages((list) => {
+        const known = new Set(list.map((x) => x.id));
+        const merged = [...list, ...c.messages.filter((x) => !known.has(x.id))];
+        const readUpTo = c.read_up_to ? new Date(c.read_up_to).getTime() : 0;
+        return merged.map((x) => (x.sender_id === me && !x.read_at && new Date(x.created_at).getTime() <= readUpTo ? { ...x, read_at: c.read_up_to } : x));
+      });
+      if (c.messages.some((x) => x.sender_id !== me)) void markRead();
+    };
+    void load(true);
+    // Messages actualisés toutes les 3 secondes tant que la conversation est ouverte
+    const t = setInterval(load, 3000);
+    const onVisible = () => void load();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [id, me, markRead]);
 
   useEffect(() => {
@@ -65,23 +75,25 @@ export default function Conversation() {
     if (!body || !me) return;
     setBusy(true);
     setError(null);
-    const { data, error } = await supabase().from('messages').insert({ match_id: id, sender_id: me, body }).select().single();
-    if (error) setError(errorMessage(error));
-    else {
+    try {
+      const msg = await call<Message>('sendMessage', { id, body });
       setText('');
-      setMessages((list) => (list.some((x) => x.id === data.id) ? list : [...list, data as Message]));
+      lastAt.current = msg.created_at;
+      setMessages((list) => (list.some((x) => x.id === msg.id) ? list : [...list, msg]));
+    } catch (err) {
+      setError(errorMessage(err));
     }
     setBusy(false);
   };
 
   const unmatch = async () => {
-    await supabase().rpc('unmatch', { p_match: id });
+    await call('unmatch', { id }).catch(() => {});
     router.replace('/messages');
   };
 
   const block = async () => {
     if (!other) return;
-    await supabase().from('blocks').insert({ blocker_id: me, blocked_id: other.id });
+    await call('block', { id: other.id }).catch(() => {});
     router.replace('/messages');
   };
 

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { uploadImage } from '@/lib/photos';
 import { timeAgo } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { FeedPost, Group, PostComment } from '@/lib/types';
 import { useAuth } from './AuthProvider';
 import { ReportDialog, type ReportTarget } from './ReportDialog';
@@ -23,11 +23,8 @@ export function Composer({ groups, defaultGroup, onPosted }: { groups: Group[]; 
     setBusy(true);
     setError(null);
     try {
-      const image_path = file ? await uploadImage('community', profile.id, file) : null;
-      const { error } = await supabase()
-        .from('posts')
-        .insert({ author_id: profile.id, body: body.trim(), group_id: groupId || null, image_path });
-      if (error) throw error;
+      const image_path = file ? (await uploadImage('community', file)).path : null;
+      await call('createPost', { body: body.trim(), group: groupId || null, image_path });
       setBody('');
       setFile(null);
       onPosted();
@@ -108,41 +105,36 @@ function PostCard({ post, onChanged }: { post: FeedPost; onChanged: () => void }
   const mine = post.author_id === profile?.id;
 
   const loadComments = useCallback(async () => {
-    const { data } = await supabase().rpc('post_comments', { p_post: post.id });
-    setComments((data as PostComment[]) ?? []);
+    setComments(await call<PostComment[]>('comments', { post: post.id }).catch(() => []));
   }, [post.id]);
 
   const toggleReaction = async () => {
     if (!profile) return;
-    const sb = supabase();
-    if (reacted) {
-      setReacted(false);
-      setCount((c) => c - 1);
-      await sb.from('post_reactions').delete().eq('post_id', post.id).eq('user_id', profile.id);
-    } else {
-      setReacted(true);
-      setCount((c) => c + 1);
-      await sb.from('post_reactions').insert({ post_id: post.id, user_id: profile.id });
-    }
+    const on = !reacted;
+    setReacted(on);
+    setCount((c) => c + (on ? 1 : -1));
+    await call('react', { post: post.id, on }).catch(() => {});
   };
 
   const comment = async () => {
     if (!profile || !text.trim()) return;
     setError(null);
-    const { error } = await supabase().from('comments').insert({ post_id: post.id, author_id: profile.id, body: text.trim() });
-    if (error) return setError(errorMessage(error));
+    try {
+      await call('addComment', { post: post.id, body: text.trim() });
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     setText('');
     await loadComments();
   };
 
   const remove = async () => {
-    if (post.image_path) await supabase().storage.from('community').remove([post.image_path]);
-    await supabase().from('posts').delete().eq('id', post.id);
+    await call('deletePost', { id: post.id }).catch((e) => setError(errorMessage(e)));
     onChanged();
   };
 
   const removeComment = async (id: string) => {
-    await supabase().from('comments').delete().eq('id', id);
+    await call('deleteComment', { id }).catch((e) => setError(errorMessage(e)));
     await loadComments();
   };
 
@@ -239,8 +231,7 @@ export function Feed({ groupId, groups, showComposer = true }: { groupId?: strin
   const [more, setMore] = useState(true);
 
   const load = useCallback(async (before?: string) => {
-    const { data } = await supabase().rpc('feed', { p_group: groupId ?? null, p_before: before ?? null, p_limit: 20 });
-    const list = (data as FeedPost[]) ?? [];
+    const list = await call<FeedPost[]>('feed', { group: groupId ?? null, before: before ?? null, limit: 20 }).catch(() => [] as FeedPost[]);
     setMore(list.length === 20);
     setPosts((p) => (before && p ? [...p, ...list] : list));
   }, [groupId]);

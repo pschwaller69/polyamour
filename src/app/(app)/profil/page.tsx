@@ -6,7 +6,7 @@ import { PhotoManager, VerificationPanel } from '@/components/PhotoManager';
 import { draftFromProfile, draftProblems, draftToRow, IdentityFields, IntentionFields, type Draft } from '@/components/ProfileFields';
 import { Alert, Badge, Button, ButtonLink, Card, EmptyState, Spinner } from '@/components/ui';
 import { label, PARTNER_LABELS } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 
 interface LinkRow {
   id: string;
@@ -20,19 +20,18 @@ interface LinkRow {
 function Partners() {
   const [links, setLinks] = useState<LinkRow[] | null>(null);
   const load = useCallback(async () => {
-    const { data } = await supabase().rpc('my_partner_links');
-    setLinks((data as LinkRow[]) ?? []);
+    setLinks(await call<LinkRow[]>('myPartnerLinks').catch(() => []));
   }, []);
   useEffect(() => {
     void load();
   }, [load]);
 
   const accept = async (id: string) => {
-    await supabase().from('partner_links').update({ status: 'accepted' }).eq('id', id);
+    await call('acceptPartnerLink', { id }).catch(() => {});
     await load();
   };
   const remove = async (id: string) => {
-    await supabase().from('partner_links').delete().eq('id', id);
+    await call('removePartnerLink', { id }).catch(() => {});
     await load();
   };
 
@@ -88,15 +87,19 @@ export default function MyProfile() {
     if (p.length) return setProblems(p);
     setBusy(true);
     setProblems([]);
-    const { error } = await supabase().from('profiles').update(draftToRow(d)).eq('id', profile.id);
+    try {
+      await call('saveProfile', draftToRow(d));
+    } catch (e) {
+      setBusy(false);
+      return setProblems([errorMessage(e)]);
+    }
     setBusy(false);
-    if (error) return setProblems([errorMessage(error)]);
     setSaved(true);
     await refresh();
   };
 
   const toggleHidden = async () => {
-    await supabase().from('profiles').update({ hidden: !profile.hidden }).eq('id', profile.id);
+    await call('setPreferences', { hidden: !profile.hidden }).catch(() => {});
     await refresh();
   };
 

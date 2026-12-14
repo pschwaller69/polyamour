@@ -5,7 +5,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { toggle } from '@/components/ProfileFields';
 import { Alert, Button, ButtonLink, Card, Chip, EmptyState, Modal, PrivateImage, Spinner, VerifiedBadge } from '@/components/ui';
 import { GENDERS, label, LOOKING_FOR, SITUATIONS, STYLES } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { DiscoverRow } from '@/lib/types';
 
 export default function Discover() {
@@ -24,19 +24,22 @@ export default function Discover() {
 
   const load = useCallback(async () => {
     setError(null);
-    const { data, error } = await supabase().rpc('discover', {
-      p_max_km: km,
-      p_min_age: minAge,
-      p_max_age: maxAge,
-      p_looking_for: lookingFor.length ? lookingFor : null,
-      p_situation: situation || null,
-      p_genders: genders.length ? genders : null,
-      p_limit: 30,
-    });
-    if (error) {
-      setError(errorMessage(error));
+    try {
+      setList(
+        await call<DiscoverRow[]>('discover', {
+          max_km: km,
+          min_age: minAge,
+          max_age: maxAge,
+          looking_for: lookingFor.length ? lookingFor : null,
+          situation: situation || null,
+          genders: genders.length ? genders : null,
+          limit: 30,
+        }),
+      );
+    } catch (e) {
+      setError(errorMessage(e));
       setList([]);
-    } else setList((data as DiscoverRow[]) ?? []);
+    }
   }, [km, minAge, maxAge, lookingFor, situation, genders]);
 
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function Discover() {
   const saveFilters = async () => {
     setShowFilters(false);
     if (profile) {
-      await supabase().from('profiles').update({ pref_distance_km: km, pref_min_age: minAge, pref_max_age: maxAge }).eq('id', profile.id);
+      await call('setPreferences', { pref_distance_km: km, pref_min_age: minAge, pref_max_age: maxAge }).catch(() => {});
     }
     setList(null);
     await load();
@@ -58,21 +61,17 @@ export default function Discover() {
     if (!current || !profile) return;
     setBusy(true);
     setError(null);
-    const sb = supabase();
-    const { error } =
-      kind === 'like'
-        ? await sb.from('likes').insert({ liker_id: profile.id, liked_id: current.id })
-        : await sb.from('passes').upsert({ passer_id: profile.id, passed_id: current.id, created_at: new Date().toISOString() });
-    if (error) {
-      setError(errorMessage(error));
-    } else {
+    try {
       if (kind === 'like') {
-        const [a, b] = [profile.id, current.id].sort();
-        const { data: m } = await sb.from('matches').select('id').eq('user_a', a).eq('user_b', b).maybeSingle();
-        if (m) setMatch({ id: m.id, name: current.display_name });
+        const r = await call<{ matched: boolean; match_id: string | null }>('like', { id: current.id });
+        if (r.matched && r.match_id) setMatch({ id: r.match_id, name: current.display_name });
+      } else {
+        await call('pass', { id: current.id });
       }
       setList((l) => (l ? l.slice(1) : l));
       if ((list?.length ?? 0) <= 2) void load();
+    } catch (e) {
+      setError(errorMessage(e));
     }
     setBusy(false);
   };
@@ -86,7 +85,7 @@ export default function Discover() {
         <p className="text-ink-600">Tu participes uniquement à la communauté. Tu peux activer les rencontres à tout moment.</p>
         <Button
           onClick={async () => {
-            await supabase().from('profiles').update({ match_enabled: true }).eq('id', profile.id);
+            await call('setPreferences', { match_enabled: true }).catch(() => {});
             await refresh();
           }}
         >

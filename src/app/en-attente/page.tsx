@@ -6,14 +6,14 @@ import { Logo } from '@/components/Logo';
 import { Button, Card, Spinner } from '@/components/ui';
 
 export default function Pending() {
-  const { session, profile, loading, refresh, signOut } = useAuth();
+  const { userId, profile, loading, refresh, signOut } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
-    if (!session) router.replace('/connexion');
+    if (!userId) router.replace('/connexion');
     else if (profile?.status !== 'pending') router.replace(routeFor(profile));
-  }, [loading, session, profile, router]);
+  }, [loading, userId, profile, router]);
 
   useEffect(() => {
     const t = setInterval(() => void refresh(), 60_000);

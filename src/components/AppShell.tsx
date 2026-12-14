@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
+import { call } from '@/lib/api';
 import { isUsable, routeFor, useAuth } from './AuthProvider';
 import { Logo } from './Logo';
 import { Spinner } from './ui';
@@ -24,7 +24,7 @@ function NavIcon({ d }: { d: string }) {
 }
 
 export function AppShell({ children, requireTeam = false }: { children: ReactNode; requireTeam?: boolean }) {
-  const { session, profile, loading } = useAuth();
+  const { userId, profile, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
@@ -35,35 +35,31 @@ export function AppShell({ children, requireTeam = false }: { children: ReactNod
 
   useEffect(() => {
     if (loading) return;
-    if (!session) router.replace(`/connexion?suite=${encodeURIComponent(pathname)}`);
+    if (!userId) router.replace(`/connexion?suite=${encodeURIComponent(pathname)}`);
     else if (!usable) router.replace(routeFor(profile));
     else if (requireTeam && !isTeam) router.replace('/decouvrir');
-  }, [loading, session, usable, profile, requireTeam, isTeam, router, pathname]);
+  }, [loading, userId, usable, profile, requireTeam, isTeam, router, pathname]);
 
   useEffect(() => {
     if (!usable || !profile) return;
-    const sb = supabase();
     const load = async () => {
-      const [{ data: u }, { count }] = await Promise.all([
-        sb.rpc('unread_count'),
-        sb.from('member_notices').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).is('read_at', null),
-      ]);
-      setUnread(typeof u === 'number' ? u : 0);
-      setNotices(count ?? 0);
+      if (document.visibilityState === 'hidden') return;
+      const b = await call<{ unread: number; notices: number }>('badges').catch(() => null);
+      if (!b) return;
+      setUnread(b.unread);
+      setNotices(b.notices);
     };
     void load();
-    const channel = sb
-      .channel(`shell-${profile.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => void load())
-      .subscribe();
-    const interval = setInterval(load, 60_000);
+    const interval = setInterval(load, 20_000);
+    const onVisible = () => void load();
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(interval);
-      void sb.removeChannel(channel);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [usable, profile, pathname]);
 
-  if (loading || !session || !usable || (requireTeam && !isTeam)) return <Spinner />;
+  if (loading || !userId || !usable || (requireTeam && !isTeam)) return <Spinner />;
 
   const items = [
     { href: '/decouvrir', label: 'Découvrir', icon: icons.discover, badge: 0 },

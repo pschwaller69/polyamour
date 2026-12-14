@@ -6,7 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { ReportDialog, type ReportTarget } from '@/components/ReportDialog';
 import { Alert, Badge, Button, ButtonLink, Card, Chip, EmptyState, inputClass, Modal, PrivateImage, Spinner, VerifiedBadge } from '@/components/ui';
 import { EXPERIENCES, GENDERS, label, LOOKING_FOR, ORIENTATIONS, PARTNER_LABELS, SITUATIONS, STYLES } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { MemberCard, Photo } from '@/lib/types';
 
 export default function MemberPage() {
@@ -31,23 +31,23 @@ export default function MemberPage() {
 
   const load = useCallback(async () => {
     if (!me) return;
-    const sb = supabase();
-    const [a, b, c, d, e, f, g] = await Promise.all([
-      sb.from('member_cards').select('*').eq('id', id).maybeSingle(),
-      sb.from('photos').select('*').eq('user_id', id).eq('status', 'approved').order('position').order('created_at'),
-      sb.rpc('member_partners', { p_user: id }),
-      sb.rpc('distance_to', { p_user: id }),
-      sb.from('likes').select('liked_id').eq('liker_id', me).eq('liked_id', id).maybeSingle(),
-      sb.from('matches').select('id').eq('user_a', [me, id].sort()[0]).eq('user_b', [me, id].sort()[1]).maybeSingle(),
-      sb.from('partner_links').select('id').or(`and(requester_id.eq.${me},partner_id.eq.${id}),and(requester_id.eq.${id},partner_id.eq.${me})`).maybeSingle(),
-    ]);
-    setCard((a.data as MemberCard) ?? null);
-    setPhotos((b.data as Photo[]) ?? []);
-    setPartners((c.data as typeof partners) ?? []);
-    setDistance(typeof d.data === 'number' ? d.data : null);
-    setLiked(!!e.data);
-    setMatchId((f.data as { id: string } | null)?.id ?? null);
-    setHasLink(!!g.data);
+    type Detail = {
+      card: MemberCard;
+      photos: Photo[];
+      partners: { partner_id: string; display_name: string; label: string }[];
+      distance_km: number | null;
+      liked: boolean;
+      match_id: string | null;
+      has_link: boolean;
+    };
+    const d = await call<Detail | null>('member', { id }).catch(() => null);
+    setCard(d?.card ?? null);
+    setPhotos(d?.photos ?? []);
+    setPartners(d?.partners ?? []);
+    setDistance(d?.distance_km ?? null);
+    setLiked(!!d?.liked);
+    setMatchId(d?.match_id ?? null);
+    setHasLink(!!d?.has_link);
   }, [id, me]);
 
   useEffect(() => {
@@ -56,27 +56,36 @@ export default function MemberPage() {
 
   const like = async () => {
     setError(null);
-    const { error } = await supabase().from('likes').insert({ liker_id: me, liked_id: id });
-    if (error) return setError(errorMessage(error));
+    try {
+      await call('like', { id });
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     await load();
   };
 
   const unlike = async () => {
-    await supabase().from('likes').delete().eq('liker_id', me!).eq('liked_id', id);
+    await call('unlike', { id }).catch(() => {});
     await load();
   };
 
   const block = async () => {
-    const { error } = await supabase().from('blocks').insert({ blocker_id: me, blocked_id: id });
-    if (error) return setError(errorMessage(error));
+    try {
+      await call('block', { id });
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     router.replace('/decouvrir');
   };
 
   const proposeLink = async () => {
     setError(null);
-    const { error } = await supabase().from('partner_links').insert({ requester_id: me, partner_id: id, label: linkLabel });
     setLinkOpen(false);
-    if (error) return setError(errorMessage(error));
+    try {
+      await call('requestPartnerLink', { id, label: linkLabel });
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     setMessage(`Demande envoyée : le lien apparaîtra sur vos profils quand ${card?.display_name} l’aura acceptée.`);
     await load();
   };

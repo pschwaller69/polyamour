@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { Feed } from '@/components/Community';
 import { Button, EmptyState, Spinner } from '@/components/ui';
-import { supabase } from '@/lib/supabase';
+import { call } from '@/lib/api';
 import type { Group } from '@/lib/types';
 
 export default function GroupPage() {
@@ -17,16 +17,10 @@ export default function GroupPage() {
 
   const load = useCallback(async () => {
     if (!profile) return;
-    const sb = supabase();
-    const { data: g } = await sb.from('groups').select('*').eq('slug', slug).maybeSingle();
-    setGroup((g as Group) ?? null);
-    if (!g) return;
-    const [{ data: m }, { count: c }] = await Promise.all([
-      sb.from('group_members').select('group_id').eq('group_id', g.id).eq('user_id', profile.id).maybeSingle(),
-      sb.from('group_members').select('user_id', { count: 'exact', head: true }).eq('group_id', g.id),
-    ]);
-    setMember(!!m);
-    setCount(c ?? 0);
+    const r = await call<{ group: Group; member: boolean; members: number } | null>('group', { slug }).catch(() => null);
+    setGroup(r?.group ?? null);
+    setMember(!!r?.member);
+    setCount(r?.members ?? 0);
   }, [slug, profile]);
 
   useEffect(() => {
@@ -35,9 +29,7 @@ export default function GroupPage() {
 
   const toggle = async () => {
     if (!group || !profile) return;
-    const sb = supabase();
-    if (member) await sb.from('group_members').delete().eq('group_id', group.id).eq('user_id', profile.id);
-    else await sb.from('group_members').insert({ group_id: group.id, user_id: profile.id });
+    await call('joinGroup', { id: group.id, join: !member }).catch(() => {});
     await load();
   };
 

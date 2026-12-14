@@ -9,8 +9,10 @@ export default function Mentions() {
       <p>[Nom ou raison sociale] · [Forme juridique, capital] · [Adresse] · [SIREN / RCS] · [E-mail de contact]</p>
       <p>Directeur ou directrice de la publication : [Nom].</p>
       <h2>Hébergement</h2>
-      <p>Application : [Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis, région d’exécution UE] ou [autre hébergeur].</p>
-      <p>Données : Supabase Inc., région [Francfort / Paris] (Union européenne).</p>
+      <p>
+        Application et données : O2SWITCH SAS, Chemin des Pardiaux, 63000 Clermont-Ferrand, France · o2switch.fr. Les serveurs sont situés
+        en France.
+      </p>
       <h2>Signalement de contenus illicites</h2>
       <p>
         Tout contenu illicite peut être signalé depuis l’application ou à [e-mail de contact]. Les contenus pédocriminels, terroristes ou

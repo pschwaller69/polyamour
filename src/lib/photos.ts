@@ -1,30 +1,15 @@
 'use client';
-import { supabase } from './supabase';
+import { ApiError } from './api';
 
 export type Bucket = 'photos' | 'verifications' | 'community';
 
-const cache = new Map<string, { url: string; expires: number }>();
-const TTL = 60 * 60; // liens signés valables 1 h
+/** Adresse d'une image privée : le serveur vérifie à chaque affichage qui a le droit de la voir. */
+export const fileUrl = (bucket: Bucket, path: string) => `/api/files/${bucket}/${path}`;
 
-/** Renvoie des liens temporaires pour des fichiers privés (mis en cache). */
+/** Compatibilité : renvoie les adresses de plusieurs fichiers. */
 export async function signedUrls(bucket: Bucket, paths: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  const missing: string[] = [];
-  const now = Date.now();
-  for (const p of new Set(paths.filter(Boolean))) {
-    const hit = cache.get(`${bucket}:${p}`);
-    if (hit && hit.expires > now) out[p] = hit.url;
-    else missing.push(p);
-  }
-  if (missing.length) {
-    const { data } = await supabase().storage.from(bucket).createSignedUrls(missing, TTL);
-    for (const row of data ?? []) {
-      if (row.signedUrl && row.path) {
-        out[row.path] = row.signedUrl;
-        cache.set(`${bucket}:${row.path}`, { url: row.signedUrl, expires: now + (TTL - 120) * 1000 });
-      }
-    }
-  }
+  for (const p of paths.filter(Boolean)) out[p] = fileUrl(bucket, p);
   return out;
 }
 
@@ -53,18 +38,20 @@ export async function prepareImage(file: File, maxSize = 1600): Promise<Blob> {
   );
 }
 
-/** Envoie une image dans le dossier du membre et renvoie son chemin. */
-export async function uploadImage(bucket: Bucket, userId: string, file: File): Promise<string> {
+/** Envoie une image au serveur. Renvoie la réponse de l'envoi (photo créée, chemin…). */
+export async function uploadImage<T = { path: string }>(bucket: Bucket, file: File, extra: Record<string, string> = {}): Promise<T> {
   const blob = await prepareImage(file);
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase().storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-  if (error) throw error;
-  return path;
-}
-
-/** Supprime tous les fichiers d'un membre dans un espace (utilisé à la suppression du compte). */
-export async function removeFolder(bucket: Bucket, userId: string): Promise<void> {
-  const { data } = await supabase().storage.from(bucket).list(userId, { limit: 1000 });
-  const paths = (data ?? []).map((f) => `${userId}/${f.name}`);
-  if (paths.length) await supabase().storage.from(bucket).remove(paths);
+  const fd = new FormData();
+  fd.set('bucket', bucket);
+  for (const [k, v] of Object.entries(extra)) fd.set(k, v);
+  fd.set('file', blob, 'image.jpg');
+  let res: Response;
+  try {
+    res = await fetch('/api/upload', { method: 'POST', body: fd, credentials: 'same-origin' });
+  } catch {
+    throw new ApiError('Connexion impossible. Vérifie ton réseau.', 0);
+  }
+  const json = (await res.json().catch(() => null)) as { data?: T; error?: string } | null;
+  if (!res.ok || !json) throw new ApiError(json?.error ?? 'Envoi impossible.', res.status);
+  return json.data as T;
 }

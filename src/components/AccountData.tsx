@@ -1,8 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { removeFolder } from '@/lib/photos';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import { useAuth } from './AuthProvider';
 import { Alert, Button, Field, inputClass, Modal } from './ui';
 
@@ -16,8 +15,12 @@ export function AccountData() {
 
   const exportData = async () => {
     setError(null);
-    const { data, error } = await supabase().rpc('export_my_data');
-    if (error) return setError(errorMessage(error));
+    let data: unknown;
+    try {
+      data = await call('exportData');
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -31,9 +34,7 @@ export function AccountData() {
     setBusy(true);
     setError(null);
     try {
-      await Promise.all([removeFolder('photos', userId), removeFolder('verifications', userId), removeFolder('community', userId)]);
-      const { error } = await supabase().rpc('delete_my_account');
-      if (error) throw error;
+      await call('deleteAccount');
       await signOut();
       router.replace('/?compte=supprime');
     } catch (e) {

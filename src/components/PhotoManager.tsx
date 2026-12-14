@@ -1,21 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { uploadImage } from '@/lib/photos';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { Photo } from '@/lib/types';
 import { Alert, Badge, Button, PrivateImage } from './ui';
-
-async function scan(photoId: string) {
-  // Détection automatique de nudité côté serveur (si configurée). Sans effet sinon.
-  const { data } = await supabase().auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) return;
-  fetch('/api/photos/scan', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ photoId }),
-  }).catch(() => {});
-}
 
 export function PhotoManager({ userId, onChange }: { userId: string; onChange?: (photos: Photo[]) => void }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -24,8 +12,7 @@ export function PhotoManager({ userId, onChange }: { userId: string; onChange?: 
   const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase().from('photos').select('*').eq('user_id', userId).order('position').order('created_at');
-    const list = (data as Photo[]) ?? [];
+    const list = await call<Photo[]>('myPhotos').catch(() => [] as Photo[]);
     setPhotos(list);
     onChange?.(list);
   }, [userId, onChange]);
@@ -42,17 +29,8 @@ export function PhotoManager({ userId, onChange }: { userId: string; onChange?: 
     setError(null);
     try {
       for (const file of Array.from(files).slice(0, 6 - active.length)) {
-        const path = await uploadImage('photos', userId, file);
-        const { data, error } = await supabase()
-          .from('photos')
-          .insert({ user_id: userId, path, position: photos.length })
-          .select()
-          .single();
-        if (error) {
-          await supabase().storage.from('photos').remove([path]);
-          throw error;
-        }
-        void scan((data as Photo).id);
+        const photo = await uploadImage<Photo & { auto_rejected?: boolean }>('photos', file);
+        if (photo.auto_rejected) setError('Une photo a été refusée automatiquement : seules les photos habillées sont acceptées.');
       }
       await load();
     } catch (e) {
@@ -65,8 +43,7 @@ export function PhotoManager({ userId, onChange }: { userId: string; onChange?: 
 
   const remove = async (p: Photo) => {
     setBusy(true);
-    await supabase().from('photos').delete().eq('id', p.id);
-    await supabase().storage.from('photos').remove([p.path]);
+    await call('deletePhoto', { id: p.id }).catch((e) => setError(errorMessage(e)));
     await load();
     setBusy(false);
   };
@@ -74,7 +51,7 @@ export function PhotoManager({ userId, onChange }: { userId: string; onChange?: 
   const makeFirst = async (p: Photo) => {
     setBusy(true);
     const ordered = [p, ...photos.filter((x) => x.id !== p.id)];
-    await Promise.all(ordered.map((x, i) => supabase().from('photos').update({ position: i }).eq('id', x.id)));
+    await call('reorderPhotos', { ids: ordered.map((x) => x.id) }).catch((e) => setError(errorMessage(e)));
     await load();
     setBusy(false);
   };
@@ -137,14 +114,13 @@ export function VerificationPanel({ userId }: { userId: string }) {
   const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const sb = supabase();
-    const [{ data: r }, { data: p }] = await Promise.all([
-      sb.from('verification_requests').select('id, gesture, status').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      sb.from('profiles').select('verified').eq('id', userId).maybeSingle(),
+    const [r, me] = await Promise.all([
+      call<typeof req>('myVerification').catch(() => null),
+      call<{ profile: { verified: boolean } | null }>('me').catch(() => null),
     ]);
-    setReq(r as typeof req);
-    setVerified(Boolean(p?.verified));
-  }, [userId]);
+    setReq(r);
+    setVerified(Boolean(me?.profile?.verified));
+  }, []);
 
   useEffect(() => {
     void load();
@@ -153,9 +129,11 @@ export function VerificationPanel({ userId }: { userId: string }) {
   const start = async () => {
     setBusy(true);
     setError(null);
-    const { data, error } = await supabase().rpc('request_verification');
-    if (error) setError(errorMessage(error));
-    else setReq(data as typeof req);
+    try {
+      setReq(await call<typeof req>('requestVerification'));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
     setBusy(false);
   };
 
@@ -165,9 +143,7 @@ export function VerificationPanel({ userId }: { userId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const path = await uploadImage('verifications', userId, file);
-      const { error } = await supabase().rpc('submit_verification', { p_request: req.id, p_path: path });
-      if (error) throw error;
+      await uploadImage('verifications', file, { request: req.id });
       await load();
     } catch (e) {
       setError(errorMessage(e));

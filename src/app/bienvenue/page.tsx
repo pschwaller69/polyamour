@@ -8,14 +8,14 @@ import { PhotoManager, VerificationPanel } from '@/components/PhotoManager';
 import { draftFromProfile, draftProblems, draftToRow, emptyDraft, IdentityFields, IntentionFields, type Draft } from '@/components/ProfileFields';
 import { Alert, Button, Card, Chip, Spinner } from '@/components/ui';
 import { CHARTER } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { Photo } from '@/lib/types';
 
 const STEPS = ['Charte', 'Intentions', 'Profil', 'Photos', 'Vérification', 'Envoi'];
 
 export default function Onboarding() {
   const router = useRouter();
-  const { session, userId, profile, loading, refresh, signOut } = useAuth();
+  const { userId, profile, loading, refresh, signOut } = useAuth();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>(emptyDraft);
   const [charter, setCharter] = useState<boolean[]>(CHARTER.map(() => false));
@@ -29,7 +29,7 @@ export default function Onboarding() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) {
+    if (!userId) {
       router.replace('/connexion?suite=/bienvenue');
       return;
     }
@@ -49,12 +49,12 @@ export default function Onboarding() {
       }
       setInit(true);
     }
-  }, [loading, session, profile, router, init]);
+  }, [loading, userId, profile, router, init]);
 
   const set = useCallback((patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch })), []);
   const onPhotos = useCallback((list: Photo[]) => setPhotos(list), []);
 
-  if (loading || !session || !init) return <Spinner />;
+  if (loading || !userId || !init) return <Spinner />;
 
   const go = (n: number) => {
     setProblems([]);
@@ -82,19 +82,13 @@ export default function Onboarding() {
       const p = draftProblems(d, 'identity');
       if (p.length) return setProblems(p);
       setBusy(true);
-      const now = new Date().toISOString();
-      const row = {
-        id: userId,
-        ...draftToRow(d),
-        charter_accepted_at: profile?.charter_accepted_at ?? now,
-        terms_accepted_at: profile?.terms_accepted_at ?? now,
-        sensitive_data_consent_at: profile?.sensitive_data_consent_at ?? now,
-      };
-      const { error } = profile
-        ? await supabase().from('profiles').update(row).eq('id', userId!)
-        : await supabase().from('profiles').insert(row);
+      try {
+        await call('saveProfile', { ...draftToRow(d), accept_charter: true });
+      } catch (e) {
+        setBusy(false);
+        return setProblems([errorMessage(e)]);
+      }
       setBusy(false);
-      if (error) return setProblems([errorMessage(error)]);
       await refresh();
       return go(3);
     }
@@ -105,12 +99,14 @@ export default function Onboarding() {
     if (step === 4) return go(5);
     if (step === 5) {
       setBusy(true);
-      const { error } = await supabase()
-        .from('profiles')
-        .update({ ...draftToRow(d), status: 'pending' })
-        .eq('id', userId!);
+      try {
+        await call('saveProfile', draftToRow(d));
+        await call('submitProfile');
+      } catch (e) {
+        setBusy(false);
+        return setProblems([errorMessage(e)]);
+      }
       setBusy(false);
-      if (error) return setProblems([errorMessage(error)]);
       const p = await refresh();
       router.replace(routeFor(p));
     }

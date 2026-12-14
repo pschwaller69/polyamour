@@ -3,8 +3,9 @@
 PWA francophone de rencontres et de communauté pour les personnes polyamoureuses : relations honnêtes, consenties et durables, profils validés par des humains.
 
 - **Application** : Next.js 16 (App Router) + TypeScript + Tailwind CSS, installable comme une application (PWA).
-- **Données** : Supabase (PostgreSQL, comptes, fichiers, temps réel), à créer dans une région de l'Union européenne.
-- **Sécurité** : toutes les règles d'accès sont dans la base (Row Level Security). Le navigateur ne voit jamais la date de naissance, les coordonnées ni les photos non validées des autres membres.
+- **Hébergement** : o2switch (France), application Node.js + base MySQL/MariaDB + photos sur le disque de l'hébergement.
+- **Mise à jour automatique** : chaque modification de la branche `main` sur GitHub est testée puis mise en ligne (GitHub Actions → FTP → redémarrage).
+- **Sécurité** : toutes les règles d'accès sont vérifiées par le serveur. Le navigateur ne voit jamais la date de naissance, les coordonnées ni les photos non validées des autres membres. Mots de passe chiffrés (scrypt), sessions en cookie sécurisé, protection contre les requêtes d'autres sites et limitation des tentatives.
 
 ## Fonctionnalités
 
@@ -13,98 +14,162 @@ PWA francophone de rencontres et de communauté pour les personnes polyamoureuse
 | Inscription | E-mail + mot de passe ou lien magique, 18 ans minimum, charte en 5 engagements acceptés un par un, CGU, consentement RGPD art. 9 séparé, questionnaire d'intentions (8 questions, sans option « sexe uniquement », mise en situation, texte libre de 150 caractères minimum), 1 à 6 photos, selfie de vérification avec geste, envoi en file de validation |
 | Filtres anti « juste sexe » | Question directe qui bloque l'inscription, partenaires obligatoirement au courant, détection automatique de mots-clés (sexuels, libertinage, commercial, coordonnées externes, réponses courtes ou copiées) qui envoie le profil en relecture approfondie, détection de nudité optionnelle (Sightengine) |
 | Match | Découverte par distance (5 à 200 km autour du centre de la ville, arrondie à 5 km) et âge, filtres par intention, situation et genre, like / passer, match réciproque, période d'essai de 14 jours (20 likes et 5 nouvelles conversations par 24 h) |
-| Messagerie | Conversations entre personnes qui ont matché, temps réel, accusés de lecture, signalement d'un message, annulation du match |
+| Messagerie | Conversations entre personnes qui ont matché, actualisées toutes les 3 secondes, accusés de lecture, signalement d'un message, annulation du match |
 | Partenaires | Lien entre profils avec accord des deux côtés (« en relation avec Léa »), retirable à tout moment |
 | Communauté | Fil d'actualité (texte + image), commentaires, réactions, 16 groupes thématiques et régionaux, accessible même sans activer les rencontres |
 | Sécurité | Signaler (profil, photo, message, publication, commentaire), bloquer, mode invisible, masquage automatique d'un contenu après 3 signalements |
 | Modération | Files : inscriptions, signaux automatiques, photos, selfies, signalements triés par gravité avec retard mis en évidence, recours. Dossier de chaque membre (historique, notes internes, journal), sanctions motivées (avertissement, suspension, bannissement), rôles modérateur / admin |
-| RGPD | Export de toutes ses données en un clic, suppression du compte en un clic, durées de conservation automatisées, photos sans métadonnées GPS, liens de photos temporaires, notifications sans contenu |
+| RGPD | Export de toutes ses données en un clic, suppression du compte en un clic, durées de conservation automatisées, photos sans métadonnées GPS, photos servies uniquement aux membres autorisé·es, notifications sans contenu, données hébergées en France |
 | PWA | Installation sur l'écran d'accueil, page hors ligne, notifications push optionnelles |
 
-## Mettre en ligne (environ 1 heure)
+## Mettre en ligne sur o2switch (environ 1 heure)
 
-Tu as besoin de trois comptes gratuits : **GitHub** (déjà fait), **Supabase** et **Vercel**.
+Tout se fait dans ton **cPanel o2switch** puis dans **GitHub**. Il n'y a rien à installer sur ton ordinateur.
 
-### 1. Créer la base Supabase
+### 1. Le domaine et le HTTPS
 
-1. Sur [supabase.com](https://supabase.com), crée un projet. **Région : Europe (Paris `eu-west-3` ou Frankfurt `eu-central-1`)**. Note le mot de passe de la base.
-2. Ouvre **SQL Editor** et exécute, dans l'ordre, le contenu de chacun de ces fichiers (copier-coller puis « Run ») :
-   1. `supabase/migrations/20261213000000_schema.sql`
-   2. `supabase/migrations/20261213000100_logic.sql`
-   3. `supabase/migrations/20261213000200_api.sql`
-   4. `supabase/migrations/20261213000300_moderation.sql`
-   5. `supabase/migrations/20261213000400_security.sql`
+1. cPanel > **Domaines** : ajoute le domaine (ou sous-domaine) du site, par exemple `polyamour.fr`.
+2. cPanel > **Let's Encrypt SSL** (ou AutoSSL) : active le certificat HTTPS pour ce domaine. Le site **doit** être en HTTPS (connexion, cookies, notifications).
 
-   (Alternative pour développeur : `supabase link` puis `supabase db push`.)
-3. **Authentication > Sign In / Providers > Email** : laisse « Confirm email » activé.
-4. **Authentication > URL Configuration** : *Site URL* = l'adresse de ton site (ex. `https://polyamour.fr`), et ajoute dans *Redirect URLs* : `https://polyamour.fr/**` (et l'adresse `*.vercel.app` le temps des essais).
-5. **Authentication > Emails** : traduis les modèles d'e-mails en français (confirmation, lien magique, réinitialisation). Avant l'ouverture au public, configure un **SMTP** (ex. Brevo) dans *Authentication > Emails > SMTP Settings* : le service d'e-mails intégré de Supabase est très limité en volume.
-6. **Database > Extensions** : active `pg_cron`, puis exécute `supabase/cron.sql` dans le SQL Editor (purge automatique des données selon les durées de conservation).
-7. **Project Settings > API Keys** : note l'URL du projet, la clé **publishable** et la clé **secret**.
+### 2. La base de données
 
-### 2. Déployer sur Vercel
+cPanel > **Bases de données MySQL** :
 
-1. Sur [vercel.com](https://vercel.com), « Add New Project » et importe le dépôt `polyamour`.
-2. Dans *Environment Variables*, renseigne (voir `.env.example`) :
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `SUPABASE_SECRET_KEY` (ne jamais la partager)
-   - `NEXT_PUBLIC_SITE_URL`
-3. *Settings > Functions > Function Region* : choisis **Paris (cdg1)** ou **Frankfurt (fra1)**.
-4. Déploie. Pour ton nom de domaine : *Settings > Domains*.
+1. Crée une base, par exemple `moncompte_polyamour`.
+2. Crée un utilisateur MySQL avec un mot de passe fort.
+3. Ajoute l'utilisateur à la base avec **tous les privilèges**.
 
-> Le plan gratuit « Hobby » de Vercel est réservé à un usage non commercial. Si Polyamour devient payant (abonnement, dons rémunérés…), passe au plan Pro ou à un hébergeur français comme Scaleway.
+Les tables sont créées **automatiquement** au premier démarrage de l'application (et mises à jour à chaque nouvelle version). Rien à importer dans phpMyAdmin.
 
-### 3. Devenir administrateur
+### 3. L'adresse e-mail d'envoi
 
-1. Inscris-toi sur ton site, remplis ton profil et envoie ton dossier.
-2. Dans le SQL Editor de Supabase, ouvre `supabase/first_admin.sql`, remplace l'adresse e-mail par la tienne et exécute-le.
-3. Recharge le site : l'onglet **Modération** apparaît. Pour nommer d'autres modérateurs : *Modération > Membres > dossier du membre > Rôle*.
+cPanel > **Comptes de messagerie** : crée par exemple `contact@polyamour.fr`. Elle sert à envoyer les e-mails de confirmation, de connexion et de mot de passe oublié. Les réglages SMTP sont indiqués dans « Connect Devices » (en général serveur `mail.ton-domaine`, port 465).
 
-### 4. Options (recommandées avant l'ouverture publique)
+### 4. L'application Node.js
 
-**Notifications push**
+cPanel > **Setup Node.js App** > **Create Application** :
 
-1. Sur ton ordinateur : `npx web-push generate-vapid-keys`.
-2. Ajoute dans Vercel `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (ex. `mailto:contact@polyamour.fr`) et `PUSH_WEBHOOK_SECRET` (une longue chaîne aléatoire), puis redéploie.
-3. Dans Supabase, *Integrations > Database Webhooks* (ou *Database > Webhooks*), crée deux webhooks « Insert » sur les tables `messages` et `matches`, de type HTTP POST vers `https://ton-site/api/push/notify`, avec l'en-tête `x-webhook-secret: <PUSH_WEBHOOK_SECRET>`.
+| Champ | Valeur |
+| --- | --- |
+| Node.js version | la plus récente proposée (20 minimum, 22 conseillé) |
+| Application mode | Production |
+| Application root | `polyamour-app` |
+| Application URL | ton domaine (`polyamour.fr`) |
+| Application startup file | `server.js` |
 
-**Détection automatique de nudité**
+Puis, dans la même page, ajoute ces **variables d'environnement** (bouton « Add variable ») :
 
-Crée un compte [Sightengine](https://sightengine.com) et ajoute `SIGHTENGINE_USER` et `SIGHTENGINE_SECRET` dans Vercel. Les photos explicites sont alors refusées automatiquement et le profil passe en relecture. Mentionne Sightengine comme sous-traitant dans la politique de confidentialité.
+| Variable | Exemple / rôle |
+| --- | --- |
+| `SITE_URL` | `https://polyamour.fr` |
+| `DB_HOST` | `localhost` |
+| `DB_NAME` | `moncompte_polyamour` |
+| `DB_USER` | `moncompte_polyamour` |
+| `DB_PASSWORD` | le mot de passe de l'utilisateur MySQL |
+| `SMTP_HOST` | `mail.polyamour.fr` |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | `contact@polyamour.fr` |
+| `SMTP_PASSWORD` | le mot de passe de la boîte |
+| `MAIL_FROM` | `Polyamour <contact@polyamour.fr>` |
+| `ADMIN_EMAILS` | ton adresse e-mail (tu deviendras admin, voir étape 7) |
+| `CRON_SECRET` | une longue chaîne aléatoire (40 caractères ou plus) |
 
-### 5. Avant d'ouvrir au public
+Enregistre, puis **ne clique pas** sur « Run NPM Install » : l'application arrive déjà prête (étape 6). Les photos sont rangées dans `~/polyamour-data/uploads`, en dehors du dossier de l'application, pour ne jamais être effacées par une mise à jour (variable `UPLOAD_DIR` pour changer d'emplacement).
+
+### 5. Le compte FTP pour les mises à jour
+
+cPanel > **Comptes FTP** : crée un compte FTP dont le dossier est `polyamour-app` (le même que « Application root »). Note le serveur FTP (indiqué dans « Configure FTP Client », souvent `ftp.ton-domaine`), l'identifiant complet et le mot de passe.
+
+### 6. Le déploiement automatique depuis GitHub
+
+Sur GitHub, dans le dépôt : **Settings > Secrets and variables > Actions > New repository secret**, crée :
+
+| Secret | Valeur |
+| --- | --- |
+| `FTP_SERVER` | serveur FTP, ex. `ftp.polyamour.fr` (sans `ftp://`) |
+| `FTP_USERNAME` | identifiant du compte FTP, ex. `deploiement@polyamour.fr` |
+| `FTP_PASSWORD` | mot de passe du compte FTP |
+| `FTP_DIR` | `./` si le compte FTP s'ouvre directement sur `polyamour-app`, sinon `polyamour-app/` |
+| `SITE_URL` | `https://polyamour.fr` (sert à vérifier que le site répond après chaque mise en ligne) |
+| `FTP_PROTOCOL` | facultatif : `ftps` par défaut, mets `ftp` seulement si la connexion chiffrée échoue |
+
+Ensuite, **à chaque mise à jour de la branche `main`** (fusion d'une pull request, modification sur GitHub…), l'onglet **Actions** :
+
+1. installe et construit l'application ;
+2. lance les tests de bout en bout sur une vraie base MariaDB (plus de 120 vérifications : inscription, validation, match, messages, signalements, sanctions, RGPD…) ;
+3. si tout est vert, envoie sur o2switch **uniquement les fichiers modifiés** et redémarre l'application ;
+4. vérifie que le site répond.
+
+Si un test échoue, rien n'est mis en ligne et la version précédente reste en place. Le premier envoi prend quelques minutes (environ 1 500 fichiers), les suivants sont bien plus rapides. Tu peux aussi relancer une mise en ligne à la main : Actions > « Tester et déployer sur o2switch » > **Run workflow**.
+
+### 7. Devenir administrateur
+
+1. Vérifie que ton adresse figure dans la variable `ADMIN_EMAILS` (étape 4).
+2. Inscris-toi sur le site avec cette adresse et complète ton profil jusqu'à l'envoi du dossier.
+3. Tu deviens automatiquement **admin** et ton profil est validé. L'onglet **Modération** apparaît.
+4. Depuis la fiche d'un membre (Modération > Membres), tu peux nommer d'autres modérateurs ou modératrices.
+
+### 8. La tâche quotidienne (RGPD)
+
+cPanel > **Tâches cron** > ajoute une tâche **une fois par jour** (par exemple à 4 h) :
+
+```
+curl -s "https://polyamour.fr/api/cron?secret=TON_CRON_SECRET" > /dev/null
+```
+
+Elle applique les durées de conservation : avertissement par e-mail un mois avant la suppression d'un compte inactif depuis 2 ans, suppression des inscriptions abandonnées depuis 90 jours, du journal de modération après 1 an, des demandes de vérification closes après 30 jours, des sessions et jetons expirés.
+
+### 9. Options (recommandées avant l'ouverture publique)
+
+**Notifications push** : génère une paire de clés VAPID (`npx web-push generate-vapid-keys` sur un ordinateur avec Node.js, ou un générateur de clés VAPID en ligne), puis ajoute dans les variables de l'application `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `VAPID_SUBJECT` (`mailto:contact@polyamour.fr`), et redémarre l'application (bouton « Restart »). Les notifications sont discrètes : ni nom, ni contenu.
+
+**Détection automatique de nudité** : crée un compte [Sightengine](https://sightengine.com) et ajoute `SIGHTENGINE_USER` et `SIGHTENGINE_SECRET`. Les photos explicites sont alors refusées automatiquement et le profil passe en relecture. Ajoute Sightengine dans la liste des sous-traitants de la politique de confidentialité.
+
+**Sauvegardes** : o2switch sauvegarde ton espace (JetBackup dans cPanel), base de données et dossier `polyamour-data` compris. Vérifie une restauration avant l'ouverture.
+
+### 10. Avant d'ouvrir au public
 
 - Complète les mentions entre crochets dans `src/app/mentions-legales`, `src/app/cgu` et `src/app/confidentialite`, et fais relire ces pages par un·e juriste.
 - Réalise l'analyse d'impact (AIPD) et le registre des traitements : obligatoires ici (données sensibles + géolocalisation).
-- Prévois l'e-mail d'avertissement envoyé un mois avant la suppression d'un compte inactif depuis 2 ans (la suppression, elle, est automatique).
+
+### En cas de souci
+
+- **Le site affiche une erreur** : cPanel > Setup Node.js App > ton application : vérifie les variables, puis consulte le fichier `stderr.log` (ou `passenger.log`) dans le dossier `polyamour-app`.
+- **« Base de données non configurée »** : une variable `DB_*` manque ou est mal orthographiée.
+- **Aucun e-mail reçu** : vérifie les variables `SMTP_*`. Sans SMTP, les e-mails sont seulement écrits dans le journal de l'application.
+- **Le déploiement GitHub échoue à l'étape FTP** : vérifie les secrets ; essaie `FTP_PROTOCOL` = `ftp`.
 
 ## Développement
 
+Il faut Node.js 20+ et une base MySQL ou MariaDB.
+
 ```bash
 npm install
-cp .env.example .env.local   # puis renseigne les valeurs d'un projet Supabase de test
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local   # puis renseigne DB_* (une base locale) et SITE_URL=http://localhost:3000
+npm run dev                  # http://localhost:3000 (sans SMTP, les liens des e-mails s'affichent dans le terminal)
 npm run lint                 # vérification TypeScript
-npm run build
 ```
 
-Tests de la base (règles d'accès, modération, RGPD : 66 vérifications) sur un PostgreSQL local, sans Supabase :
+Tests de bout en bout (construit l'application, la démarre et joue tous les scénarios sur une base de test **vidée au départ**) :
 
 ```bash
-PGHOST=/tmp PGPORT=5432 PGUSER=postgres npm run test:db
+DB_HOST=127.0.0.1 DB_USER=… DB_PASSWORD=… DB_NAME=polyamour_test npm test
 ```
 
 ### Organisation
 
 ```
-supabase/migrations/   schéma, règles métier, fonctions RPC, modération, sécurité (RLS, stockage)
-supabase/tests/        bouchon Supabase + scénarios de bout en bout en SQL
+src/server/            serveur : base de données et migrations, comptes et sessions, e-mails, fichiers, push
+src/server/actions/    règles métier (profil, match, messages, communauté, signalements, modération, RGPD)
+src/app/api/           points d'entrée : actions, envoi et affichage des photos, tâche quotidienne
 src/app/               pages (inscription, découverte, messages, communauté, profil, modération, pages légales)
-src/app/api/           notifications push et détection de nudité (côté serveur)
 src/components/        composants partagés
-src/lib/               client Supabase, libellés français, photos, géocodage, push
+src/lib/               appel du serveur, libellés français, photos, géocodage, push
+scripts/               préparation du dossier envoyé sur o2switch, tests de bout en bout
+.github/workflows/     tests et mise en ligne automatiques
 public/sw.js           service worker (hors ligne + push)
 ```
+
+Pour faire évoluer la base, ajoute une nouvelle entrée à la fin de `src/server/migrations.ts` (ne modifie jamais une migration déjà en ligne) : elle s'appliquera toute seule au prochain démarrage.
 
 La recherche de ville utilise l'API de géocodage gratuite d'Open-Meteo ; seul le centre de la ville est enregistré.

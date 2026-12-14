@@ -1,12 +1,17 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { isConfigured, supabase } from '@/lib/supabase';
+import { call } from '@/lib/api';
 import type { Profile } from '@/lib/types';
 
+interface Me {
+  userId: string;
+  email: string;
+  profile: Profile | null;
+}
+
 interface AuthState {
-  session: Session | null;
   userId: string | null;
+  email: string | null;
   profile: Profile | null;
   loading: boolean;
   refresh: () => Promise<Profile | null>;
@@ -14,8 +19,8 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState>({
-  session: null,
   userId: null,
+  email: null,
   profile: null,
   loading: true,
   refresh: async () => null,
@@ -23,53 +28,31 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (uid: string | undefined) => {
-    if (!uid) {
-      setProfile(null);
+  const refresh = useCallback(async () => {
+    try {
+      const m = await call<Me | null>('me');
+      setMe(m);
+      return m?.profile ?? null;
+    } catch {
+      setMe(null);
       return null;
     }
-    const { data } = await supabase().from('profiles').select('*').eq('id', uid).maybeSingle();
-    setProfile((data as Profile) ?? null);
-    return (data as Profile) ?? null;
   }, []);
 
   useEffect(() => {
-    if (!isConfigured) {
-      setLoading(false);
-      return;
-    }
-    const sb = supabase();
-    let first = true;
-    sb.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      if (data.session) {
-        await sb.rpc('touch_last_seen');
-        await loadProfile(data.session.user.id);
-      }
-      setLoading(false);
-      first = false;
-    });
-    const { data: sub } = sb.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      if (!first) void loadProfile(s?.user.id);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [loadProfile]);
-
-  const refresh = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
+    void refresh().finally(() => setLoading(false));
+  }, [refresh]);
 
   const signOut = useCallback(async () => {
-    await supabase().auth.signOut();
-    setProfile(null);
-    setSession(null);
+    await call('logout').catch(() => {});
+    setMe(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, userId: session?.user.id ?? null, profile, loading, refresh, signOut }}>
+    <AuthContext.Provider value={{ userId: me?.userId ?? null, email: me?.email ?? null, profile: me?.profile ?? null, loading, refresh, signOut }}>
       {children}
     </AuthContext.Provider>
   );

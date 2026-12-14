@@ -5,8 +5,8 @@ import { useAuth } from '@/components/AuthProvider';
 import { PhotoStrip, ProfileDossier } from '@/components/ModTools';
 import { Alert, Badge, Button, Card, Chip, EmptyState, inputClass, Spinner } from '@/components/ui';
 import { formatDate, label, NOTICE_LABELS, REPORT_REASONS, SEVERITY, STATUS_LABELS } from '@/lib/labels';
-import { signedUrls } from '@/lib/photos';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { fileUrl } from '@/lib/photos';
+import { call, errorMessage } from '@/lib/api';
 import type { Notice, Photo, Profile, Report } from '@/lib/types';
 
 type Tab = 'profiles' | 'flagged' | 'photos' | 'verifications' | 'reports' | 'appeals' | 'members' | 'log';
@@ -24,12 +24,11 @@ const TABS: { id: Tab; label: string }[] = [
 function useRun(onDone: () => void) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<{ error: unknown } | void>) => {
+  const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await fn();
-      if (r && r.error) throw r.error;
+      await fn();
       onDone();
     } catch (e) {
       setError(errorMessage(e));
@@ -44,16 +43,8 @@ function ProfileQueue({ flagged, onChange }: { flagged: boolean; onChange: () =>
   const [rows, setRows] = useState<{ p: Profile; photos: Photo[] }[] | null>(null);
   const [msg, setMsg] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
-    const sb = supabase();
-    const q = flagged
-      ? sb.from('profiles').select('*').eq('status', 'active').not('auto_flagged_at', 'is', null).order('auto_flagged_at')
-      : sb.from('profiles').select('*').eq('status', 'pending').order('submitted_at');
-    const { data } = await q.limit(30);
-    const profiles = (data as Profile[]) ?? [];
-    const { data: ph } = profiles.length
-      ? await sb.from('photos').select('*').in('user_id', profiles.map((p) => p.id)).order('position')
-      : { data: [] };
-    setRows(profiles.map((p) => ({ p, photos: ((ph as Photo[]) ?? []).filter((x) => x.user_id === p.id) })));
+    const r = await call<{ profiles: Profile[]; photos: Photo[] }>('modProfiles', { flagged }).catch(() => ({ profiles: [], photos: [] }));
+    setRows(r.profiles.map((p) => ({ p, photos: r.photos.filter((x) => x.user_id === p.id) })));
   }, [flagged]);
   useEffect(() => {
     void load();
@@ -83,15 +74,15 @@ function ProfileQueue({ flagged, onChange }: { flagged: boolean; onChange: () =>
             onChange={(e) => setMsg((m) => ({ ...m, [p.id]: e.target.value }))}
           />
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => run(async () => supabase().rpc('mod_review_profile', { p_user: p.id, p_decision: 'approve', p_message: msg[p.id] || null }))}>
+            <Button disabled={busy} onClick={() => run(async () => call('modReviewProfile', { user: p.id, decision: 'approve', message: msg[p.id] || null }))}>
               {flagged ? 'RAS, retirer le signal' : 'Valider le profil et ses photos'}
             </Button>
             {!flagged && (
               <>
-                <Button variant="secondary" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_review_profile', { p_user: p.id, p_decision: 'needs_info', p_message: msg[p.id] ?? '' }))}>
+                <Button variant="secondary" disabled={busy} onClick={() => run(async () => call('modReviewProfile', { user: p.id, decision: 'needs_info', message: msg[p.id] ?? '' }))}>
                   Demander un complément
                 </Button>
-                <Button variant="danger" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_review_profile', { p_user: p.id, p_decision: 'refuse', p_message: msg[p.id] ?? '' }))}>
+                <Button variant="danger" disabled={busy} onClick={() => run(async () => call('modReviewProfile', { user: p.id, decision: 'refuse', message: msg[p.id] ?? '' }))}>
                   Refuser
                 </Button>
               </>
@@ -119,12 +110,8 @@ function PhotoQueue({ onChange }: { onChange: () => void }) {
   const [rows, setRows] = useState<(Photo & { name: string })[] | null>(null);
   const [reason, setReason] = useState(PHOTO_REASONS[0]);
   const load = useCallback(async () => {
-    const sb = supabase();
-    const { data } = await sb.from('photos').select('*').eq('status', 'pending').order('created_at').limit(60);
-    const list = (data as Photo[]) ?? [];
-    const { data: prof } = list.length ? await sb.from('profiles').select('id, display_name, status').in('id', [...new Set(list.map((x) => x.user_id))]) : { data: [] };
-    const active = new Map((prof ?? []).filter((p) => ['active', 'suspended'].includes(p.status)).map((p) => [p.id, p.display_name as string]));
-    setRows(list.filter((x) => active.has(x.user_id)).map((x) => ({ ...x, name: active.get(x.user_id)! })));
+    const list = await call<(Photo & { display_name: string })[]>('modPhotos').catch(() => []);
+    setRows(list.map((x) => ({ ...x, name: x.display_name })));
   }, []);
   useEffect(() => {
     void load();
@@ -155,7 +142,7 @@ function PhotoQueue({ onChange }: { onChange: () => void }) {
             </Link>
             <PhotoStrip photos={[ph]} />
             <div className="flex gap-2">
-              <Button disabled={busy} onClick={() => run(async () => supabase().rpc('mod_review_photo', { p_photo: ph.id, p_approve: true }))}>
+              <Button disabled={busy} onClick={() => run(async () => call('modReviewPhoto', { id: ph.id, approve: true }))}>
                 Valider
               </Button>
               <Button
@@ -163,9 +150,7 @@ function PhotoQueue({ onChange }: { onChange: () => void }) {
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    const r = await supabase().rpc('mod_review_photo', { p_photo: ph.id, p_approve: false, p_reason: reason });
-                    if (!r.error && r.data) await supabase().storage.from('photos').remove([r.data as string]);
-                    return r;
+                    return call('modReviewPhoto', { id: ph.id, approve: false, reason: reason });
                   })
                 }
               >
@@ -182,20 +167,10 @@ function PhotoQueue({ onChange }: { onChange: () => void }) {
 function VerificationQueue({ onChange }: { onChange: () => void }) {
   const [rows, setRows] = useState<{ id: string; user_id: string; gesture: string; path: string; name: string; photos: Photo[] }[] | null>(null);
   const load = useCallback(async () => {
-    const sb = supabase();
-    const { data } = await sb.from('verification_requests').select('*').eq('status', 'pending').order('submitted_at').limit(30);
-    const list = (data ?? []) as { id: string; user_id: string; gesture: string; path: string }[];
-    const ids = list.map((x) => x.user_id);
-    const [{ data: prof }, { data: ph }] = ids.length
-      ? await Promise.all([sb.from('profiles').select('id, display_name').in('id', ids), sb.from('photos').select('*').in('user_id', ids).neq('status', 'rejected')])
-      : [{ data: [] }, { data: [] }];
-    setRows(
-      list.map((x) => ({
-        ...x,
-        name: (prof ?? []).find((p) => p.id === x.user_id)?.display_name ?? '?',
-        photos: ((ph as Photo[]) ?? []).filter((p) => p.user_id === x.user_id),
-      })),
+    const r = await call<{ requests: { id: string; user_id: string; gesture: string; path: string; display_name: string }[]; photos: Photo[] }>('modVerifications').catch(
+      () => ({ requests: [], photos: [] }),
     );
+    setRows(r.requests.map((x) => ({ ...x, name: x.display_name, photos: r.photos.filter((p) => p.user_id === x.user_id) })));
   }, []);
   useEffect(() => {
     void load();
@@ -205,11 +180,7 @@ function VerificationQueue({ onChange }: { onChange: () => void }) {
     onChange();
   });
   const decide = (id: string, approve: boolean) =>
-    run(async () => {
-      const r = await supabase().rpc('mod_review_verification', { p_request: id, p_approve: approve, p_message: approve ? null : 'Le selfie ne correspond pas aux photos ou au geste demandé.' });
-      if (!r.error && r.data) await supabase().storage.from('verifications').remove([r.data as string]);
-      return r;
-    });
+    run(() => call('modReviewVerification', { id, approve, message: approve ? null : 'Le selfie ne correspond pas aux photos ou au geste demandé.' }));
 
   if (!rows) return <Spinner />;
   if (!rows.length) return <EmptyState title="Aucune vérification en attente" />;
@@ -251,7 +222,7 @@ function Snapshot({ report }: { report: Report }) {
   const [img, setImg] = useState<string | null>(null);
   useEffect(() => {
     const path = (s.path ?? s.image_path) as string | undefined;
-    if (path) signedUrls(report.target_type === 'post' ? 'community' : 'photos', [path]).then((m) => setImg(m[path] ?? null));
+    if (path) setImg(fileUrl(report.target_type === 'post' ? 'community' : 'photos', path));
   }, [s, report.target_type]);
   const convo = (s.conversation as { from: string; body: string; at: string }[] | undefined) ?? [];
   return (
@@ -281,12 +252,8 @@ function ReportQueue({ onChange }: { onChange: () => void }) {
   const [msg, setMsg] = useState<Record<string, string>>({});
   const [days, setDays] = useState<Record<string, number>>({});
   const load = useCallback(async () => {
-    const sb = supabase();
-    const { data } = await sb.from('reports').select('*').eq('status', 'open').order('severity', { ascending: false }).order('created_at').limit(50);
-    const list = (data as Report[]) ?? [];
-    const ids = [...new Set(list.map((r) => r.target_user_id).filter(Boolean))] as string[];
-    const { data: prof } = ids.length ? await sb.from('profiles').select('id, display_name').in('id', ids) : { data: [] };
-    setRows(list.map((r) => ({ ...r, target_name: (prof ?? []).find((p) => p.id === r.target_user_id)?.display_name ?? 'Compte supprimé' })));
+    const list = await call<(Report & { target_name: string | null })[]>('modReports').catch(() => []);
+    setRows(list.map((r) => ({ ...r, target_name: r.target_name ?? 'Compte supprimé' })));
   }, []);
   useEffect(() => {
     void load();
@@ -332,7 +299,7 @@ function ReportQueue({ onChange }: { onChange: () => void }) {
               onChange={(e) => setMsg((x) => ({ ...x, [r.id]: e.target.value }))}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_resolve_report', { p_report: r.id, p_status: 'dismissed', p_resolution: m || 'Classé sans suite' }))}>
+              <Button variant="secondary" disabled={busy} onClick={() => run(async () => call('modResolveReport', { id: r.id, status: 'dismissed', resolution: m || 'Classé sans suite' }))}>
                 Classer sans suite
               </Button>
               {r.target_type !== 'profile' && (
@@ -341,9 +308,7 @@ function ReportQueue({ onChange }: { onChange: () => void }) {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      const res = await supabase().rpc('mod_remove_content', { p_type: r.target_type, p_id: r.target_id, p_message: m, p_report: r.id });
-                      if (!res.error && res.data) await supabase().storage.from(r.target_type === 'post' ? 'community' : 'photos').remove([res.data as string]);
-                      return res;
+                      return call('modRemoveContent', { type: r.target_type, id: r.target_id, message: m, report: r.id });
                     })
                   }
                 >
@@ -352,7 +317,7 @@ function ReportQueue({ onChange }: { onChange: () => void }) {
               )}
               {r.target_user_id && (
                 <>
-                  <Button variant="secondary" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_sanction', { p_user: r.target_user_id, p_kind: 'avertissement', p_message: m, p_report: r.id }))}>
+                  <Button variant="secondary" disabled={busy} onClick={() => run(async () => call('modSanction', { user: r.target_user_id, kind: 'avertissement', message: m, report: r.id }))}>
                     Avertir
                   </Button>
                   <span className="flex items-center gap-1">
@@ -365,11 +330,11 @@ function ReportQueue({ onChange }: { onChange: () => void }) {
                       className="w-16 rounded-lg border border-ink-200 px-2 py-2 text-sm"
                       aria-label="Durée de suspension en jours"
                     />
-                    <Button variant="secondary" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_sanction', { p_user: r.target_user_id, p_kind: 'suspension', p_message: m, p_days: days[r.id] ?? 7, p_report: r.id }))}>
+                    <Button variant="secondary" disabled={busy} onClick={() => run(async () => call('modSanction', { user: r.target_user_id, kind: 'suspension', message: m, days: days[r.id] ?? 7, report: r.id }))}>
                       Suspendre
                     </Button>
                   </span>
-                  <Button variant="danger" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_sanction', { p_user: r.target_user_id, p_kind: 'bannissement', p_message: m, p_report: r.id }))}>
+                  <Button variant="danger" disabled={busy} onClick={() => run(async () => call('modSanction', { user: r.target_user_id, kind: 'bannissement', message: m, report: r.id }))}>
                     Bannir
                   </Button>
                 </>
@@ -395,11 +360,8 @@ function AppealQueue({ onChange }: { onChange: () => void }) {
   const [rows, setRows] = useState<(Notice & { name: string })[] | null>(null);
   const [answer, setAnswer] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
-    const sb = supabase();
-    const { data } = await sb.from('member_notices').select('*').eq('appeal_status', 'pending').order('appeal_at');
-    const list = (data as Notice[]) ?? [];
-    const { data: prof } = list.length ? await sb.from('profiles').select('id, display_name').in('id', list.map((n) => n.user_id)) : { data: [] };
-    setRows(list.map((n) => ({ ...n, name: (prof ?? []).find((p) => p.id === n.user_id)?.display_name ?? '?' })));
+    const list = await call<(Notice & { display_name: string })[]>('modAppeals').catch(() => []);
+    setRows(list.map((n) => ({ ...n, name: n.display_name })));
   }, []);
   useEffect(() => {
     void load();
@@ -426,10 +388,10 @@ function AppealQueue({ onChange }: { onChange: () => void }) {
           <p className="rounded-xl bg-ink-50 p-3 text-sm text-ink-800">Recours : {n.appeal}</p>
           <textarea className={inputClass} rows={2} placeholder="Réponse motivée" value={answer[n.id] ?? ''} onChange={(e) => setAnswer((a) => ({ ...a, [n.id]: e.target.value }))} />
           <div className="flex gap-2">
-            <Button disabled={busy} onClick={() => run(async () => supabase().rpc('mod_answer_appeal', { p_notice: n.id, p_accept: true, p_answer: answer[n.id] ?? '' }))}>
+            <Button disabled={busy} onClick={() => run(async () => call('modAnswerAppeal', { id: n.id, accept: true, answer: answer[n.id] ?? '' }))}>
               Accepter (lève la mesure)
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => run(async () => supabase().rpc('mod_answer_appeal', { p_notice: n.id, p_accept: false, p_answer: answer[n.id] ?? '' }))}>
+            <Button variant="secondary" disabled={busy} onClick={() => run(async () => call('modAnswerAppeal', { id: n.id, accept: false, answer: answer[n.id] ?? '' }))}>
               Maintenir la décision
             </Button>
           </div>
@@ -445,9 +407,9 @@ function Members() {
   const [rows, setRows] = useState<{ id: string; display_name: string; age: number; city: string; status: string; role: string; verified: boolean; reports: number; created_at: string }[]>([]);
   useEffect(() => {
     const t = setTimeout(() => {
-      supabase()
-        .rpc('mod_search_members', { p_query: q, p_status: status || null })
-        .then(({ data }) => setRows((data as typeof rows) ?? []));
+      call<typeof rows>('modSearch', { query: q, status: status || null })
+        .then(setRows)
+        .catch(() => {});
     }, 250);
     return () => clearTimeout(t);
   }, [q, status]);
@@ -491,12 +453,13 @@ function Log() {
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     (async () => {
-      const sb = supabase();
-      const { data } = await sb.from('moderation_log').select('*').order('created_at', { ascending: false }).limit(100);
-      const list = (data as NonNullable<typeof rows>) ?? [];
-      const ids = [...new Set(list.flatMap((r) => [r.moderator_id, r.target_user_id]).filter(Boolean))] as string[];
-      const { data: prof } = ids.length ? await sb.from('profiles').select('id, display_name').in('id', ids) : { data: [] };
-      setNames(Object.fromEntries((prof ?? []).map((p) => [p.id, p.display_name])));
+      const list = await call<(NonNullable<typeof rows>[number] & { moderator_name: string | null; target_name: string | null })[]>('modLog').catch(() => []);
+      const n: Record<string, string> = {};
+      for (const r of list) {
+        if (r.moderator_id && r.moderator_name) n[r.moderator_id] = r.moderator_name;
+        if (r.target_user_id && r.target_name) n[r.target_user_id] = r.target_name;
+      }
+      setNames(n);
       setRows(list);
     })();
   }, []);
@@ -527,9 +490,9 @@ export default function Moderation() {
   const [tab, setTab] = useState<Tab>('profiles');
   const [counts, setCounts] = useState<Record<string, number>>({});
   const loadCounts = useCallback(() => {
-    supabase()
-      .rpc('mod_queue_counts')
-      .then(({ data }) => setCounts((data as Record<string, number>) ?? {}));
+    call<Record<string, number>>('modCounts')
+      .then(setCounts)
+      .catch(() => {});
   }, []);
   useEffect(() => {
     loadCounts();

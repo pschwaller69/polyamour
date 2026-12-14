@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { APPEALABLE, formatDate, NOTICE_LABELS } from '@/lib/labels';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { call, errorMessage } from '@/lib/api';
 import type { Notice } from '@/lib/types';
 import { Alert, Badge, Button, EmptyState, inputClass } from './ui';
 
@@ -12,10 +12,8 @@ export function NoticesList({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase().from('member_notices').select('*').eq('user_id', userId).order('created_at', { ascending: false });
-    setNotices((data as Notice[]) ?? []);
-    await supabase().rpc('mark_notices_read');
-  }, [userId]);
+    setNotices(await call<Notice[]>('myNotices').catch(() => []));
+  }, []);
 
   useEffect(() => {
     void load();
@@ -23,8 +21,11 @@ export function NoticesList({ userId }: { userId: string }) {
 
   const appeal = async (id: string) => {
     setError(null);
-    const { error } = await supabase().rpc('appeal_notice', { p_notice: id, p_text: text });
-    if (error) return setError(errorMessage(error));
+    try {
+      await call('appealNotice', { id, text });
+    } catch (e) {
+      return setError(errorMessage(e));
+    }
     setAppealing(null);
     setText('');
     await load();
