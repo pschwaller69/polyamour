@@ -26,16 +26,25 @@ PWA francophone de rencontres et de communauté pour les personnes polyamoureuse
 
 Tout se fait dans ton **cPanel o2switch** puis dans **GitHub**. Il n'y a rien à installer sur ton ordinateur.
 
+### 0. Si l'ancien site PHP (socle V0.1) est en place
+
+Une première version en PHP a été installée sur o2switch avec une mise à jour par cPanel (Git Version Control + tâche cron toutes les 5 minutes). Elle est remplacée par cette version. Avant de suivre les étapes ci-dessous :
+
+1. cPanel > **Tâches cron** : supprime la tâche qui lance `bin/autodeploy.sh`.
+2. cPanel > **Gestionnaire de fichiers** : renomme le dossier `polyamou.re` en `polyamou.re-ancien-php`, puis crée un dossier `polyamou.re` vide avec un sous-dossier `public` vide (le domaine pointe dessus ; l'étape 4 y branchera l'application).
+3. Facultatif : cPanel > **Git Version Control** : retire le dépôt `repositories/polyamour`, il ne sert plus.
+4. La base MySQL peut être **réutilisée telle quelle** : au premier démarrage, les anciennes tables PHP sont renommées avec le préfixe `php_` (rien n'est supprimé) et le nouveau schéma est créé. Les comptes de test de la V0.1 ne sont pas repris : il faudra se réinscrire.
+
 ### 1. Le domaine et le HTTPS
 
-1. cPanel > **Domaines** : ajoute le domaine (ou sous-domaine) du site, par exemple `polyamour.fr`.
+1. cPanel > **Domaines** : ajoute le domaine (ou sous-domaine) du site, par exemple `polyamou.re`.
 2. cPanel > **Let's Encrypt SSL** (ou AutoSSL) : active le certificat HTTPS pour ce domaine. Le site **doit** être en HTTPS (connexion, cookies, notifications).
 
 ### 2. La base de données
 
 cPanel > **Bases de données MySQL** :
 
-1. Crée une base, par exemple `moncompte_polyamour`.
+1. Crée une base, par exemple `compte_polyamour`.
 2. Crée un utilisateur MySQL avec un mot de passe fort.
 3. Ajoute l'utilisateur à la base avec **tous les privilèges**.
 
@@ -43,7 +52,7 @@ Les tables sont créées **automatiquement** au premier démarrage de l'applicat
 
 ### 3. L'adresse e-mail d'envoi
 
-cPanel > **Comptes de messagerie** : crée par exemple `contact@polyamour.fr`. Elle sert à envoyer les e-mails de confirmation, de connexion et de mot de passe oublié. Les réglages SMTP sont indiqués dans « Connect Devices » (en général serveur `mail.ton-domaine`, port 465).
+cPanel > **Comptes de messagerie** : crée par exemple `contact@polyamou.re`. Elle sert à envoyer les e-mails de confirmation, de connexion et de mot de passe oublié. Les réglages SMTP sont indiqués dans « Connect Devices » (en général serveur `mail.ton-domaine`, port 465).
 
 ### 4. L'application Node.js
 
@@ -54,23 +63,23 @@ cPanel > **Setup Node.js App** > **Create Application** :
 | Node.js version | la plus récente proposée (20 minimum, 22 conseillé) |
 | Application mode | Production |
 | Application root | `polyamour-app` |
-| Application URL | ton domaine (`polyamour.fr`) |
+| Application URL | ton domaine (`polyamou.re`) |
 | Application startup file | `server.js` |
 
 Puis, dans la même page, ajoute ces **variables d'environnement** (bouton « Add variable ») :
 
 | Variable | Exemple / rôle |
 | --- | --- |
-| `SITE_URL` | `https://polyamour.fr` |
+| `SITE_URL` | `https://polyamou.re` |
 | `DB_HOST` | `localhost` |
-| `DB_NAME` | `moncompte_polyamour` |
-| `DB_USER` | `moncompte_polyamour` |
+| `DB_NAME` | `compte_polyamour` |
+| `DB_USER` | `compte_polyamour` |
 | `DB_PASSWORD` | le mot de passe de l'utilisateur MySQL |
-| `SMTP_HOST` | `mail.polyamour.fr` |
+| `SMTP_HOST` | `mail.polyamou.re` |
 | `SMTP_PORT` | `465` |
-| `SMTP_USER` | `contact@polyamour.fr` |
+| `SMTP_USER` | `contact@polyamou.re` |
 | `SMTP_PASSWORD` | le mot de passe de la boîte |
-| `MAIL_FROM` | `Polyamour <contact@polyamour.fr>` |
+| `MAIL_FROM` | `Polyamour <contact@polyamou.re>` |
 | `ADMIN_EMAILS` | ton adresse e-mail (tu deviendras admin, voir étape 7) |
 | `CRON_SECRET` | une longue chaîne aléatoire (40 caractères ou plus) |
 
@@ -86,11 +95,11 @@ Sur GitHub, dans le dépôt : **Settings > Secrets and variables > Actions > New
 
 | Secret | Valeur |
 | --- | --- |
-| `FTP_SERVER` | serveur FTP, ex. `ftp.polyamour.fr` (sans `ftp://`) |
-| `FTP_USERNAME` | identifiant du compte FTP, ex. `deploiement@polyamour.fr` |
+| `FTP_SERVER` | serveur FTP, ex. `ftp.polyamou.re` (sans `ftp://`) |
+| `FTP_USERNAME` | identifiant du compte FTP, ex. `deploiement@polyamou.re` |
 | `FTP_PASSWORD` | mot de passe du compte FTP |
 | `FTP_DIR` | `./` si le compte FTP s'ouvre directement sur `polyamour-app`, sinon `polyamour-app/` |
-| `SITE_URL` | `https://polyamour.fr` (sert à vérifier que le site répond après chaque mise en ligne) |
+| `SITE_URL` | `https://polyamou.re` (sert à vérifier que le site répond après chaque mise en ligne) |
 | `FTP_PROTOCOL` | facultatif : `ftps` par défaut, mets `ftp` seulement si la connexion chiffrée échoue |
 
 Ensuite, **à chaque mise à jour de la branche `main`** (fusion d'une pull request, modification sur GitHub…), l'onglet **Actions** :
@@ -114,14 +123,14 @@ Si un test échoue, rien n'est mis en ligne et la version précédente reste en 
 cPanel > **Tâches cron** > ajoute une tâche **une fois par jour** (par exemple à 4 h) :
 
 ```
-curl -s "https://polyamour.fr/api/cron?secret=TON_CRON_SECRET" > /dev/null
+curl -s "https://polyamou.re/api/cron?secret=TON_CRON_SECRET" > /dev/null
 ```
 
 Elle applique les durées de conservation : avertissement par e-mail un mois avant la suppression d'un compte inactif depuis 2 ans, suppression des inscriptions abandonnées depuis 90 jours, du journal de modération après 1 an, des demandes de vérification closes après 30 jours, des sessions et jetons expirés.
 
 ### 9. Options (recommandées avant l'ouverture publique)
 
-**Notifications push** : génère une paire de clés VAPID (`npx web-push generate-vapid-keys` sur un ordinateur avec Node.js, ou un générateur de clés VAPID en ligne), puis ajoute dans les variables de l'application `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `VAPID_SUBJECT` (`mailto:contact@polyamour.fr`), et redémarre l'application (bouton « Restart »). Les notifications sont discrètes : ni nom, ni contenu.
+**Notifications push** : génère une paire de clés VAPID (`npx web-push generate-vapid-keys` sur un ordinateur avec Node.js, ou un générateur de clés VAPID en ligne), puis ajoute dans les variables de l'application `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` et `VAPID_SUBJECT` (`mailto:contact@polyamou.re`), et redémarre l'application (bouton « Restart »). Les notifications sont discrètes : ni nom, ni contenu.
 
 **Détection automatique de nudité** : crée un compte [Sightengine](https://sightengine.com) et ajoute `SIGHTENGINE_USER` et `SIGHTENGINE_SECRET`. Les photos explicites sont alors refusées automatiquement et le profil passe en relecture. Ajoute Sightengine dans la liste des sous-traitants de la politique de confidentialité.
 

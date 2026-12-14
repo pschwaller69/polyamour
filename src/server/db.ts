@@ -69,6 +69,7 @@ async function migrate() {
     );
     const [done] = await c.query<RowDataPacket[]>('SELECT id FROM schema_migrations');
     const applied = new Set(done.map((r) => r.id as string));
+    if (!applied.size) await setAsideLegacyTables(c);
     for (const m of MIGRATIONS) {
       if (applied.has(m.id)) continue;
       for (const stmt of m.sql) await c.query(stmt);
@@ -79,6 +80,20 @@ async function migrate() {
   } finally {
     c.release();
   }
+}
+
+/**
+ * Première installation dans une base qui contient déjà les tables de l'ancien socle PHP (V0.1) :
+ * elles sont renommées avec le préfixe « php_ » (rien n'est supprimé) pour laisser la place au nouveau schéma.
+ */
+async function setAsideLegacyTables(c: PoolConnection) {
+  const [rows] = await c.query<RowDataPacket[]>('SHOW TABLES');
+  const existing = new Set(rows.map((r) => String(Object.values(r)[0])));
+  if (!existing.has('intentions') || !existing.has('users')) return;
+  const legacy = ['users', 'intentions', 'profiles', 'moderation_log', 'login_attempts', 'migrations'].filter((t) => existing.has(t));
+  const renames = legacy.map((t) => `\`${t}\` TO \`php_${t}\``).join(', ');
+  await c.query(`RENAME TABLE ${renames}`);
+  console.log(`[polyamour] anciennes tables PHP renommées : ${legacy.map((t) => `php_${t}`).join(', ')}`);
 }
 
 export async function q<T = RowDataPacket>(sql: string, params: unknown[] = [], conn: Conn = pool()): Promise<T[]> {
