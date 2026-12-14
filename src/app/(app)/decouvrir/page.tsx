@@ -21,6 +21,17 @@ export default function Discover() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
+  const [synced, setSynced] = useState(!!profile);
+
+  // Le profil peut arriver après le premier affichage : on reprend alors les préférences enregistrées.
+  useEffect(() => {
+    if (profile && !synced) {
+      setKm(profile.pref_distance_km);
+      setMinAge(profile.pref_min_age);
+      setMaxAge(profile.pref_max_age);
+      setSynced(true);
+    }
+  }, [profile, synced]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -50,6 +61,7 @@ export default function Discover() {
     setShowFilters(false);
     if (profile) {
       await call('setPreferences', { pref_distance_km: km, pref_min_age: minAge, pref_max_age: maxAge }).catch(() => {});
+      await refresh();
     }
     setList(null);
     await load();
@@ -166,7 +178,7 @@ export default function Discover() {
         </article>
       )}
 
-      <Modal open={showFilters} onClose={() => setShowFilters(false)} title="Filtres">
+      <Modal open={showFilters} onClose={() => void saveFilters()} title="Filtres">
         <div className="space-y-5">
           <div>
             <label className="text-sm font-semibold text-ink-800" htmlFor="km">
