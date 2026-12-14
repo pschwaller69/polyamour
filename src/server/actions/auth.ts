@@ -11,8 +11,8 @@ async function ip(): Promise<string> {
   return (h.get('x-forwarded-for')?.split(',')[0] ?? h.get('x-real-ip') ?? 'local').trim().slice(0, 60);
 }
 
-async function mail(to: string, m: { subject: string; text: string }) {
-  await sendMail(to, m.subject, m.text);
+async function mail(to: string, m: { subject: string; text: string; button?: string }) {
+  await sendMail(to, m.subject, m.text, m.button);
 }
 
 export const authActions: Record<string, ActionDef> = {
