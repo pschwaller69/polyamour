@@ -100,7 +100,7 @@ export function IntentionFields({ d, set, showScenario = true }: { d: Draft; set
             </div>
           </Field>
           {d.partners_informed === 'non' && (
-            <p className="rounded-xl bg-white p-3 text-sm text-ink-700">
+            <p className="rounded-xl bg-surface p-3 text-sm text-ink-700">
               Polyamour repose sur l’honnêteté : on ne peut pas s’y inscrire en cachette de ses partenaires. Prends le temps d’en parler avec
               elles et eux, tu seras le ou la bienvenue ensuite.
             </p>

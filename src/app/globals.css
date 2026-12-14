@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-plum-50: #fbf5fb;
   --color-plum-100: #f5e6f5;
@@ -21,6 +23,8 @@
   --color-ink-700: #463f4e;
   --color-ink-800: #2f2a35;
   --color-ink-900: #1d1a21;
+  --color-surface: #ffffff;
+  --color-page: #faf8fb;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -29,8 +33,68 @@ html {
 }
 
 body {
-  background: #faf8fb;
+  background: var(--color-page);
   color: var(--color-ink-900);
+}
+
+/*
+ * Thème sombre : la classe « dark » est posée sur <html> par le script du
+ * layout (choix enregistré, sinon réglage de l'appareil). On réécrit les
+ * variables de couleur : la palette « ink » est inversée, les fonds clairs
+ * deviennent des teintes sombres, et les textes colorés sont éclaircis.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-surface: #1f1b24;
+  --color-page: #141117;
+  --color-ink-50: #26212b;
+  --color-ink-100: #312b37;
+  --color-ink-200: #433b4a;
+  --color-ink-300: #5c5365;
+  --color-ink-400: #8a8094;
+  --color-ink-500: #a49bad;
+  --color-ink-600: #bcb4c4;
+  --color-ink-700: #d3ccd9;
+  --color-ink-800: #e6e1ea;
+  --color-ink-900: #f4f1f6;
+  --color-plum-50: #2c1d2c;
+  --color-plum-100: #3b2439;
+  --color-plum-200: #57304f;
+  --color-plum-300: #6e3c66;
+  --color-red-50: #3a1d22;
+  --color-red-100: #4a2229;
+  --color-emerald-50: #15302a;
+  --color-emerald-100: #1b3d34;
+  --color-amber-50: #3a2d15;
+  --color-amber-100: #4a3818;
+  --color-sky-100: #183449;
+  --color-rose-100: #4a2233;
+}
+
+/* Textes colorés : plus clairs sur fond sombre (les fonds de bouton gardent leur teinte). */
+html.dark :is(.text-plum-700, .text-plum-800, .text-plum-900, .hover\:text-plum-700:hover) {
+  color: #e3b6e0;
+}
+html.dark :is(.text-plum-600, .text-plum-200) {
+  color: #d59cd2;
+}
+html.dark :is(.text-red-600, .text-red-700, .text-red-800, .hover\:text-red-600:hover, .hover\:text-red-700:hover) {
+  color: #fca5a5;
+}
+html.dark .text-emerald-800 {
+  color: #6ee7b7;
+}
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+html.dark .text-sky-800 {
+  color: #7dd3fc;
+}
+html.dark :is(.text-rose-600, .hover\:text-rose-600:hover) {
+  color: #fb7185;
+}
+html.dark .shadow-sm {
+  box-shadow: none;
 }
 
 .prose-legal h2 {
@@ -45,4 +109,7 @@ body {
 }
 .prose-legal p {
   @apply my-2;
+}
+html.dark .ring-offset-2 {
+  --tw-ring-offset-color: var(--color-page);
 }

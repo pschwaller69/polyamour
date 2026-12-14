@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AccountData } from '@/components/AccountData';
 import { useAuth } from '@/components/AuthProvider';
+import { InstallButton } from '@/components/InstallButton';
 import { NoticesList } from '@/components/Notices';
+import { ThemePicker } from '@/components/ThemePicker';
 import { Alert, Badge, Button, Card } from '@/components/ui';
 import { formatDate, REPORT_REASONS } from '@/lib/labels';
 import { currentSubscription, disablePush, enablePush, pushAvailable } from '@/lib/push';
@@ -104,6 +106,19 @@ export default function Settings() {
       <Card className="space-y-3">
         <h2 className="text-lg font-bold">Messages de l’équipe</h2>
         <NoticesList userId={profile.id} />
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Application</h2>
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-ink-800">Thème</p>
+          <ThemePicker />
+          <p className="text-xs text-ink-500">« Automatique » suit le réglage clair ou sombre de ton appareil.</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-ink-800">Installation</p>
+          <InstallButton variant="secondary" showInstalled />
+        </div>
       </Card>
 
       <Card className="space-y-3">

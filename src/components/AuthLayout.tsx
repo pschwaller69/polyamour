@@ -8,7 +8,7 @@ export function AuthLayout({ title, children, footer }: { title: string; childre
       <Link href="/" className="mb-10">
         <Logo />
       </Link>
-      <div className="w-full max-w-md rounded-3xl border border-ink-100 bg-white p-7 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-ink-100 bg-surface p-7 shadow-sm">
         <h1 className="mb-6 text-2xl font-bold text-ink-900">{title}</h1>
         {children}
       </div>

@@ -125,7 +125,7 @@ export default function Discover() {
           </div>
         </EmptyState>
       ) : (
-        <article className="overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-sm">
+        <article className="overflow-hidden rounded-3xl border border-ink-100 bg-surface shadow-sm">
           <Link href={`/membre/${current.id}`} className="block">
             <div className="grid sm:grid-cols-[240px_1fr]">
               <PrivateImage path={current.photo_path} alt={`Photo de ${current.display_name}`} className="aspect-[4/5] w-full sm:h-full" />

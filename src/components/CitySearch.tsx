@@ -49,7 +49,7 @@ export function CitySearch({ value, onChange }: { value: Place | null; onChange:
       )}
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       {open && results.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-ink-100 bg-white shadow-lg" role="listbox">
+        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-ink-100 bg-surface shadow-lg" role="listbox">
           {results.map((p, i) => (
             <li key={`${p.name}-${p.lat}-${p.lng}-${i}`}>
               <button

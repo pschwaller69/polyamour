@@ -10,7 +10,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' }) {
   const styles = {
     primary: 'bg-plum-700 text-white hover:bg-plum-800 disabled:bg-plum-300',
-    secondary: 'bg-white text-plum-800 border border-plum-200 hover:bg-plum-50 disabled:opacity-50',
+    secondary: 'bg-surface text-plum-800 border border-plum-200 hover:bg-plum-50 disabled:opacity-50',
     ghost: 'text-plum-700 hover:bg-plum-50 disabled:opacity-50',
     danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
   }[variant];
@@ -23,7 +23,7 @@ export function Button({
 }
 
 export function ButtonLink({ href, children, variant = 'primary', className = '' }: { href: string; children: ReactNode; variant?: 'primary' | 'secondary'; className?: string }) {
-  const styles = variant === 'primary' ? 'bg-plum-700 text-white hover:bg-plum-800' : 'bg-white text-plum-800 border border-plum-200 hover:bg-plum-50';
+  const styles = variant === 'primary' ? 'bg-plum-700 text-white hover:bg-plum-800' : 'bg-surface text-plum-800 border border-plum-200 hover:bg-plum-50';
   return (
     <Link href={href} className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition ${styles} ${className}`}>
       {children}
@@ -63,10 +63,10 @@ export function Field({
 }
 
 export const inputClass =
-  'w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-[15px] text-ink-900 placeholder:text-ink-400 focus:border-plum-500 focus:outline-none focus:ring-2 focus:ring-plum-200';
+  'w-full rounded-xl border border-ink-200 bg-surface px-3.5 py-2.5 text-[15px] text-ink-900 placeholder:text-ink-400 focus:border-plum-500 focus:outline-none focus:ring-2 focus:ring-plum-200';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-ink-100 bg-white p-5 shadow-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-ink-100 bg-surface p-5 shadow-sm ${className}`}>{children}</div>;
 }
 
 export function Alert({ kind = 'info', children }: { kind?: 'info' | 'error' | 'success' | 'warning'; children: ReactNode }) {
@@ -94,7 +94,7 @@ export function Spinner({ label = 'Chargement…' }: { label?: string }) {
 
 export function Chip({ children, active, onClick }: { children: ReactNode; active?: boolean; onClick?: () => void }) {
   const cls = `rounded-full border px-3 py-1.5 text-sm transition ${
-    active ? 'border-plum-600 bg-plum-600 text-white' : 'border-ink-200 bg-white text-ink-700 hover:border-plum-300'
+    active ? 'border-plum-600 bg-plum-600 text-white' : 'border-ink-200 bg-surface text-ink-700 hover:border-plum-300'
   }`;
   if (!onClick) return <span className={`inline-block rounded-full bg-plum-50 px-2.5 py-1 text-xs font-medium text-plum-800`}>{children}</span>;
   return (
@@ -150,7 +150,7 @@ export function Avatar({ path, name, size = 40 }: { path: string | null; name: s
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-ink-200 bg-white/60 px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed border-ink-200 bg-surface/60 px-6 py-12 text-center">
       <p className="font-semibold text-ink-800">{title}</p>
       {children && <div className="mt-2 text-sm text-ink-500">{children}</div>}
     </div>
@@ -166,12 +166,12 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-3xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-6 shadow-xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">

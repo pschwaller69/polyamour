@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { routeFor, useAuth } from '@/components/AuthProvider';
+import { InstallButton } from '@/components/InstallButton';
 import { Logo } from '@/components/Logo';
+import { ThemeToggle } from '@/components/ThemePicker';
 import { ButtonLink } from '@/components/ui';
 import { CHARTER } from '@/lib/labels';
 
@@ -19,9 +21,12 @@ export default function Home() {
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
         <Logo />
-        <Link href="/connexion" className="text-sm font-semibold text-plum-800 hover:underline">
-          Se connecter
-        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Link href="/connexion" className="text-sm font-semibold text-plum-800 hover:underline">
+            Se connecter
+          </Link>
+        </div>
       </header>
 
       <section className="mx-auto max-w-5xl px-5 pb-16 pt-10 md:pt-20">
@@ -42,10 +47,11 @@ export default function Home() {
           <ButtonLink href="/charte" variant="secondary" className="px-7 py-3 text-base">
             Lire la charte
           </ButtonLink>
+          <InstallButton variant="ghost" className="px-5 py-3 text-base" />
         </div>
       </section>
 
-      <section className="bg-white py-16">
+      <section className="bg-surface py-16">
         <div className="mx-auto grid max-w-5xl gap-6 px-5 md:grid-cols-3">
           {[
             {
@@ -73,7 +79,7 @@ export default function Home() {
         <h2 className="text-2xl font-bold text-ink-900">Nos cinq engagements</h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-5">
           {CHARTER.map((c, i) => (
-            <li key={c.title} className="rounded-2xl border border-ink-100 bg-white p-5">
+            <li key={c.title} className="rounded-2xl border border-ink-100 bg-surface p-5">
               <span className="text-sm font-bold text-plum-600">{i + 1}</span>
               <p className="mt-1 font-semibold text-ink-900">{c.title}</p>
               <p className="mt-1 text-sm text-ink-600">{c.text}</p>
@@ -86,7 +92,7 @@ export default function Home() {
         </p>
       </section>
 
-      <footer className="border-t border-ink-100 bg-white">
+      <footer className="border-t border-ink-100 bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-sm text-ink-500">
           <span>© {new Date().getFullYear()} Polyamour</span>
           <Link href="/charte" className="hover:underline">Charte</Link>
