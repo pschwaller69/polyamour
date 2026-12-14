@@ -57,7 +57,7 @@ const server = spawn(process.execPath, ['server.js'], {
     SITE_URL: BASE,
     UPLOAD_DIR,
     CRON_SECRET: 'secret-de-test',
-    ADMIN_EMAILS: 'admin@test.fr',
+    ADMIN_EMAILS: 'admin@test.fr, admin2@test.fr',
     INSECURE_COOKIES: '1',
     IP_RATE_FACTOR: '100',
     SMTP_HOST: '',
@@ -205,6 +205,11 @@ try {
   const admin = await member('admin@test.fr', { display_name: 'Admin' });
   me = (await admin.ok('me')).profile;
   check('ADMIN_EMAILS : rôle admin et profil validé', me.role === 'admin' && me.status === 'active', me);
+  const admin2 = await member('admin2@test.fr', { display_name: 'Admin2' }, { submit: false });
+  check('ADMIN_EMAILS : rôle admin dès le brouillon', (await admin2.ok('me')).profile.role === 'admin');
+  await admin2.ok('submitProfile');
+  me = (await admin2.ok('me')).profile;
+  check('ADMIN_EMAILS : profil validé après l’envoi du dossier', me.role === 'admin' && me.status === 'active', me);
   const counts = await admin.ok('modCounts');
   check('file des inscriptions', counts.profiles >= 1, counts);
   const flagged = await member('flag@test.fr', { display_name: 'Flag', bio: 'Je cherche surtout un plan cul sans prise de tête, écris-moi sur snap.' + ' '.repeat(10) });

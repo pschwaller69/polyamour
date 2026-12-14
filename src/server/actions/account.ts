@@ -60,14 +60,20 @@ function computeFlags(old: string[], f: { display_name: string; bio: string; mot
  */
 async function promoteFirstAdmins(userId: string, email: string, p: ProfileRow) {
   const list = (process.env.ADMIN_EMAILS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
-  if (!list.includes(email.toLowerCase()) || p.role === 'admin') return;
+  if (!list.includes(email.toLowerCase())) return;
+  // Le rôle peut être donné avant l'envoi du dossier (brouillon) : le profil est validé dès qu'il passe en attente.
+  const promote = p.role !== 'admin';
+  const activate = ['pending', 'needs_info'].includes(p.status);
+  if (!promote && !activate) return;
   await tx(async (c) => {
-    await c.query("UPDATE profiles SET role = 'admin' WHERE id = ?", [userId]);
-    if (['pending', 'needs_info'].includes(p.status)) {
+    if (promote) {
+      await c.query("UPDATE profiles SET role = 'admin' WHERE id = ?", [userId]);
+      await c.query("INSERT INTO moderation_log (moderator_id, action, target_user_id, target_type, target_id, note) VALUES (NULL, 'role_admin', ?, 'profile', ?, 'ADMIN_EMAILS')", [userId, userId]);
+    }
+    if (activate) {
       await c.query("UPDATE profiles SET status = 'active', activated_at = COALESCE(activated_at, UTC_TIMESTAMP(3)) WHERE id = ?", [userId]);
       await c.query("UPDATE photos SET status = 'approved', reviewed_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND status = 'pending'", [userId]);
     }
-    await c.query("INSERT INTO moderation_log (moderator_id, action, target_user_id, target_type, target_id, note) VALUES (NULL, 'role_admin', ?, 'profile', ?, 'ADMIN_EMAILS')", [userId, userId]);
   });
 }
 
