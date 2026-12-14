@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-plum-50: #fbf5fb;
+  --color-plum-100: #f5e6f5;
+  --color-plum-200: #ebcdeb;
+  --color-plum-300: #dba6da;
+  --color-plum-400: #c477c2;
+  --color-plum-500: #a9529f;
+  --color-plum-600: #8f3f86;
+  --color-plum-700: #77326f;
+  --color-plum-800: #622b5c;
+  --color-plum-900: #48203f;
+  --color-ink-50: #f8f7f9;
+  --color-ink-100: #efedf1;
+  --color-ink-200: #dcd8e0;
+  --color-ink-300: #bdb6c4;
+  --color-ink-400: #958c9e;
+  --color-ink-500: #736a7d;
+  --color-ink-600: #5a5263;
+  --color-ink-700: #463f4e;
+  --color-ink-800: #2f2a35;
+  --color-ink-900: #1d1a21;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #faf8fb;
+  color: var(--color-ink-900);
+}
+
+.prose-legal h2 {
+  @apply mt-8 mb-2 text-lg font-bold text-ink-900;
+}
+.prose-legal p,
+.prose-legal li {
+  @apply text-[15px] leading-relaxed text-ink-700;
+}
+.prose-legal ul {
+  @apply my-2 list-disc space-y-1 pl-6;
+}
+.prose-legal p {
+  @apply my-2;
+}
