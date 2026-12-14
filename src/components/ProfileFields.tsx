@@ -118,7 +118,7 @@ export function IntentionFields({ d, set, showScenario = true }: { d: Draft; set
         </div>
       </Field>
 
-      <Field group label="5. Ton expérience du polyamour">
+      <Field group label="5. Ton expérience des relations à plusieurs">
         <div className="flex flex-wrap gap-2">
           {Object.entries(EXPERIENCES).map(([k, v]) => (
             <Chip key={k} active={d.experience === k} onClick={() => set({ experience: k })}>
@@ -131,16 +131,16 @@ export function IntentionFields({ d, set, showScenario = true }: { d: Draft; set
       {showScenario && (
         <>
           <Field
-            label="6. Mise en situation : un match te dit qu’il ou elle ne veut pas aller plus loin. Que fais-tu ?"
-            hint={`${d.scenario_answer.trim().length} / 30 caractères minimum`}
+            label="6. En une phrase, qu’est-ce que tu viens chercher ici ?"
+            hint="Une phrase suffit. Seule l’équipe de modération la lit, elle n’est pas affichée sur ton profil."
           >
-            <textarea className={inputClass} rows={3} maxLength={1000} value={d.scenario_answer} onChange={(e) => set({ scenario_answer: e.target.value })} />
+            <textarea className={inputClass} rows={2} maxLength={3000} value={d.motivation} onChange={(e) => set({ motivation: e.target.value })} />
           </Field>
           <Field
-            label="7. Raconte ton rapport au polyamour et ce que tu attends de Polyamour"
-            hint={`${d.motivation.trim().length} / 150 caractères minimum. Ce texte est lu par l’équipe de modération, il n’est pas affiché sur ton profil.`}
+            label="7. Facultatif : un match te dit qu’il ou elle ne veut pas aller plus loin. Que fais-tu ?"
+            hint="Tu peux laisser vide."
           >
-            <textarea className={inputClass} rows={6} maxLength={3000} value={d.motivation} onChange={(e) => set({ motivation: e.target.value })} />
+            <textarea className={inputClass} rows={2} maxLength={1000} value={d.scenario_answer} onChange={(e) => set({ scenario_answer: e.target.value })} />
           </Field>
         </>
       )}
@@ -196,7 +196,7 @@ export function IdentityFields({ d, set, lockBirthdate = false }: { d: Draft; se
       <Field group label="Ville" hint="Seul le centre de ta ville est utilisé pour calculer les distances, jamais ta position exacte.">
         <CitySearch value={d.place} onChange={(place) => set({ place })} />
       </Field>
-      <Field label="Présentation" hint={`${d.bio.length} / 2000. Parle de toi, de ce qui te fait vibrer, de ce que tu cherches.`}>
+      <Field label="Présentation" hint="Facultatif. Quelques mots sur toi, tu pourras compléter plus tard.">
         <textarea className={inputClass} rows={6} maxLength={2000} value={d.bio} onChange={(e) => set({ bio: e.target.value })} />
       </Field>
       <Field label="Mes limites et mes besoins (facultatif)" hint="Ce qui est important pour toi dans une relation.">
@@ -219,8 +219,7 @@ export function draftProblems(d: Draft, step: 'intentions' | 'identity'): string
   if (step === 'intentions') {
     if (!d.looking_for.length) p.push('Indique ce que tu cherches.');
     if (d.relationship_status === 'en_relation' && d.partners_informed !== 'oui') p.push('Tes partenaires doivent être au courant de ta démarche.');
-    if (d.scenario_answer.trim().length < 30) p.push('Réponds à la mise en situation (30 caractères minimum).');
-    if (d.motivation.trim().length < 150) p.push('Ton texte sur le polyamour doit faire au moins 150 caractères.');
+    if (d.motivation.trim().length < 15) p.push('Dis-nous en une phrase ce que tu viens chercher ici.');
   } else {
     if (d.display_name.trim().length < 2) p.push('Choisis un prénom ou pseudo.');
     if (!d.birthdate) p.push('Indique ta date de naissance.');
@@ -232,7 +231,6 @@ export function draftProblems(d: Draft, step: 'intentions' | 'identity'): string
     }
     if (!d.gender) p.push('Indique ton genre.');
     if (!d.place) p.push('Choisis ta ville dans la liste.');
-    if (d.bio.trim().length < 50) p.push('Écris une présentation d’au moins 50 caractères.');
   }
   return p;
 }

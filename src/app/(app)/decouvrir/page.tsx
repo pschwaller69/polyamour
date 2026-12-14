@@ -21,6 +21,17 @@ export default function Discover() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
+  const [synced, setSynced] = useState(!!profile);
+
+  // Le profil peut arriver après le premier affichage : on reprend alors les préférences enregistrées.
+  useEffect(() => {
+    if (profile && !synced) {
+      setKm(profile.pref_distance_km);
+      setMinAge(profile.pref_min_age);
+      setMaxAge(profile.pref_max_age);
+      setSynced(true);
+    }
+  }, [profile, synced]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -50,6 +61,7 @@ export default function Discover() {
     setShowFilters(false);
     if (profile) {
       await call('setPreferences', { pref_distance_km: km, pref_min_age: minAge, pref_max_age: maxAge }).catch(() => {});
+      await refresh();
     }
     setList(null);
     await load();
@@ -101,7 +113,7 @@ export default function Discover() {
         <div>
           <h1 className="text-2xl font-bold text-ink-900">Découvrir</h1>
           <p className="text-sm text-ink-500">
-            À moins de {km} km de {profile.city} · {minAge} à {maxAge} ans
+            {km ? `À moins de ${km} km de ${profile.city}` : 'Sans limite de distance'} · {minAge} à {maxAge} ans
           </p>
         </div>
         <Button variant="secondary" onClick={() => setShowFilters(true)}>
@@ -166,13 +178,27 @@ export default function Discover() {
         </article>
       )}
 
-      <Modal open={showFilters} onClose={() => setShowFilters(false)} title="Filtres">
+      <Modal open={showFilters} onClose={() => void saveFilters()} title="Filtres">
         <div className="space-y-5">
           <div>
             <label className="text-sm font-semibold text-ink-800" htmlFor="km">
-              Distance : {km} km
+              Distance : {km ? `${km} km` : 'sans limite'}
             </label>
-            <input id="km" type="range" min={5} max={200} step={5} value={km} onChange={(e) => setKm(Number(e.target.value))} className="w-full accent-plum-700" />
+            <input
+              id="km"
+              type="range"
+              min={5}
+              max={200}
+              step={5}
+              value={km || 200}
+              disabled={!km}
+              onChange={(e) => setKm(Number(e.target.value))}
+              className="w-full accent-plum-700 disabled:opacity-40"
+            />
+            <label className="mt-2 flex items-center gap-2 text-sm text-ink-700">
+              <input type="checkbox" checked={!km} onChange={(e) => setKm(e.target.checked ? 0 : 50)} className="accent-plum-700" />
+              Sans limite de distance (pour les personnes très mobiles)
+            </label>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <label className="text-sm font-semibold text-ink-800">

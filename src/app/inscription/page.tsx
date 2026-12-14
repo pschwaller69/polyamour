@@ -60,7 +60,7 @@ export default function SignupPage() {
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <p className="text-sm text-ink-600">
-            L’inscription prend une dizaine de minutes : charte, questionnaire d’intentions, profil et photos. Ton profil sera ensuite relu par
+            L’inscription prend quelques minutes : charte, quelques questions rapides, profil et une photo. Ton profil sera ensuite relu par
             l’équipe de modération, généralement sous 48 h.
           </p>
           <Field label="E-mail">

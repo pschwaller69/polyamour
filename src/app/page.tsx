@@ -38,8 +38,8 @@ export default function Home() {
           L’espace des relations multiples <span className="text-plum-700">honnêtes, consenties et durables.</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-ink-600">
-          Polyamour réunit les personnes polyamoureuses et en non-monogamie éthique qui cherchent du lien : relations durables, relations
-          secondaires, amitiés et une communauté pour échanger. Pas de plans d’un soir : chaque profil est lu et validé par un humain.
+          Polyamour réunit les personnes polyamoureuses et en non-monogamie éthique qui cherchent du lien : relations durables, trouples,
+          relations secondaires, amitiés et une communauté pour échanger. Pas de plans d’un soir : chaque profil est lu et validé par un humain.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink href="/inscription" className="px-7 py-3 text-base">
