@@ -189,8 +189,8 @@ try {
   const ph = await alice.upload('photos');
   check('photo envoyée en attente', ph.data?.status === 'pending', ph);
   alice.photo = ph.data;
-  await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', motivation: 'Trop court.' }) });
-  check('motivation trop courte refusée', /150/.test((await alice.call('submitProfile')).error ?? ''));
+  await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', motivation: 'Court' }) });
+  check('motivation trop courte refusée', /une phrase/.test((await alice.call('submitProfile')).error ?? ''));
   await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', relationship_status: 'en_relation', partners_count: 1, partners_informed: 'non' }) });
   check('partenaires non informé·es : refus', /partenaires/.test((await alice.call('submitProfile')).error ?? ''));
   await alice.ok('saveProfile', PROFILE({ display_name: 'Alice' }));

@@ -48,7 +48,6 @@ function profileFields(a: Record<string, unknown>) {
 
 function computeFlags(old: string[], f: { display_name: string; bio: string; motivation: string; scenario_answer: string; boundaries: string }) {
   const flags = detectFlags([f.display_name, f.bio, f.motivation, f.scenario_answer, f.boundaries].join(' '));
-  if (f.motivation.length >= 1 && f.motivation.length <= 200) flags.push('reponses_courtes');
   if (f.motivation && f.motivation === f.scenario_answer) flags.push('copier_coller');
   const fresh = flags.filter((x) => !old.includes(x));
   return fresh.length ? { flags: Array.from(new Set([...old, ...flags])), changed: true } : { flags: old, changed: false };
@@ -149,10 +148,8 @@ export const accountActions: Record<string, ActionDef> = {
       if (!['draft', 'needs_info'].includes(p.status)) fail('Ton dossier a déjà été envoyé.');
       if (!p.charter_accepted_at || !p.sensitive_data_consent_at || !p.terms_accepted_at) fail('La charte, les CGU et le consentement sont obligatoires.');
       if (!p.looking_for.length) fail('Indique ce que tu cherches.');
-      if (p.motivation.trim().length < 150) fail('Ta présentation de ton rapport au polyamour doit faire au moins 150 caractères.');
-      if (p.scenario_answer.trim().length < 30) fail('Réponds à la mise en situation en quelques phrases.');
+      if (p.motivation.trim().length < 15) fail('Dis-nous en une phrase ce que tu viens chercher ici.');
       if (p.relationship_status === 'en_relation' && p.partners_informed !== 'oui') fail('Sur Polyamour, tes partenaires actuel·les doivent être au courant de ta démarche.');
-      if (p.bio.trim().length < 50) fail('Écris une présentation d’au moins 50 caractères.');
       const n = await one<{ n: number }>("SELECT COUNT(*) AS n FROM photos WHERE user_id = ? AND status <> 'rejected'", [ctx.userId]);
       if (!Number(n?.n)) fail('Ajoute au moins une photo où ton visage est visible.');
       const { flags } = computeFlags(p.review_flags, p);
