@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { call } from '@/lib/api';
 import { isUsable, routeFor, useAuth } from './AuthProvider';
+import { AppVersion } from './AppVersion';
 import { InstallButton } from './InstallButton';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemePicker';
@@ -127,6 +128,7 @@ export function AppShell({ children, requireTeam = false }: { children: ReactNod
           </Link>
           <ThemeToggle />
         </div>
+        <AppVersion className="mt-2 px-3" />
       </aside>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-6">{children}</main>

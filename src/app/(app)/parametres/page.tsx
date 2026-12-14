@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { AppVersion } from '@/components/AppVersion';
 import { AccountData } from '@/components/AccountData';
 import { useAuth } from '@/components/AuthProvider';
 import { InstallButton } from '@/components/InstallButton';
@@ -152,6 +153,9 @@ export default function Settings() {
         <Button variant="secondary" onClick={() => signOut().then(() => router.replace('/'))}>
           Se déconnecter
         </Button>
+        <p>
+          <AppVersion />
+        </p>
       </Card>
     </div>
   );

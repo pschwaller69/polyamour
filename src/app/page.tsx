@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { routeFor, useAuth } from '@/components/AuthProvider';
+import { AppVersion } from '@/components/AppVersion';
 import { InstallButton } from '@/components/InstallButton';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemePicker';
@@ -99,6 +100,7 @@ export default function Home() {
           <Link href="/cgu" className="hover:underline">CGU</Link>
           <Link href="/confidentialite" className="hover:underline">Confidentialité</Link>
           <Link href="/mentions-legales" className="hover:underline">Mentions légales</Link>
+          <AppVersion className="ml-auto self-center" />
         </div>
       </footer>
     </div>
