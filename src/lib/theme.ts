@@ -34,15 +34,20 @@ export function useSystemThemeSync() {
   }, []);
 }
 
+/** Enregistre le choix sur l'appareil (et l'applique). */
+export function storeTheme(c: ThemeChoice) {
+  try {
+    if (c === 'system') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, c);
+  } catch {}
+  applyTheme(c);
+}
+
 export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
   const [choice, setChoice] = useState<ThemeChoice>('system');
   useEffect(() => setChoice(readTheme()), []);
   const set = (c: ThemeChoice) => {
-    try {
-      if (c === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, c);
-    } catch {}
-    applyTheme(c);
+    storeTheme(c);
     setChoice(c);
   };
   return [choice, set];

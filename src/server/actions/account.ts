@@ -167,14 +167,26 @@ export const accountActions: Record<string, ActionDef> = {
       const p = own(ctx);
       const min = intOf(a.pref_min_age, 18, 99, p.pref_min_age);
       const max = intOf(a.pref_max_age, 18, 99, p.pref_max_age);
-      await q('UPDATE profiles SET pref_min_age = ?, pref_max_age = ?, pref_distance_km = ?, hidden = ?, match_enabled = ? WHERE id = ?', [
+      const lookingFor = a.pref_looking_for === undefined ? p.pref_looking_for : listOf(a.pref_looking_for ?? [], LOOKING_FOR, 'intentions');
+      const genders = a.pref_genders === undefined ? p.pref_genders : listOf(a.pref_genders ?? [], GENDERS, 'genres');
+      const situation = a.pref_situation === undefined ? p.pref_situation : a.pref_situation ? oneOf(a.pref_situation, ['solo', 'en_relation'] as const, 'situation') : null;
+      const theme = a.theme === undefined ? p.theme : a.theme ? oneOf(a.theme, ['light', 'dark'] as const, 'thème') : null;
+      await q(
+        `UPDATE profiles SET pref_min_age = ?, pref_max_age = ?, pref_distance_km = ?, pref_looking_for = ?, pref_genders = ?, pref_situation = ?,
+           theme = ?, hidden = ?, match_enabled = ? WHERE id = ?`,
+        [
         Math.min(min, max),
         Math.max(min, max),
-        a.pref_distance_km === 0 ? 0 : intOf(a.pref_distance_km, 5, 200, p.pref_distance_km || 50),
+        a.pref_distance_km === undefined ? p.pref_distance_km : a.pref_distance_km === 0 ? 0 : intOf(a.pref_distance_km, 5, 200, p.pref_distance_km || 50),
+        JSON.stringify(lookingFor ?? []),
+        JSON.stringify(genders ?? []),
+        situation,
+        theme,
         a.hidden === undefined ? p.hidden : Boolean(a.hidden),
         a.match_enabled === undefined ? p.match_enabled : Boolean(a.match_enabled),
         ctx.userId,
-      ]);
+        ],
+      );
       return loadProfile(ctx.userId);
     },
   },
