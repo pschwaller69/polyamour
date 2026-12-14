@@ -5,7 +5,7 @@ import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Polyamour : rencontres et communauté polyamoureuses', template: '%s · Polyamour' },
+  title: { default: 'Polyamour : rencontres polyamoureuses, trouples et communauté', template: '%s · Polyamour' },
   description:
     'L’espace francophone des relations multiples honnêtes, consenties et durables. Profils validés par des humains, communauté bienveillante.',
   applicationName: 'Polyamour',
