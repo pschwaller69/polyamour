@@ -5,7 +5,7 @@ export const metadata = { title: 'Charte' };
 
 export default function Charte() {
   return (
-    <LegalPage title="La charte Polyamour" updated="13 décembre 2026">
+    <LegalPage title="La charte Polyamour">
       <p>
         Polyamour est l’espace des relations multiples <strong>honnêtes, consenties et durables</strong>, pas un site de plans d’un soir. Le
         public est uniquement francophone (France, Belgique, Suisse, Québec, Luxembourg) et majeur.
@@ -22,6 +22,7 @@ export default function Charte() {
         <li>Le contenu sexuellement explicite, en photo comme en message.</li>
         <li>La tromperie : une personne en couple doit déclarer sa situation et l’accord de ses partenaires.</li>
         <li>La prostitution, le harcèlement, la haine, les faux profils et les mineurs.</li>
+        <li>L’« outing » : révéler hors de Polyamour qu’une personne y est inscrite, ou diffuser ses messages, photos ou informations.</li>
       </ul>
       <h2>Nos cinq engagements</h2>
       <ol className="list-decimal space-y-1 pl-6">
@@ -34,7 +35,7 @@ export default function Charte() {
       <h2>Comment la charte est appliquée</h2>
       <p>
         Chaque nouveau profil et chaque nouvelle photo sont relus par un·e modérateur·rice avant d’être visibles. Les membres peuvent signaler
-        un profil, un message, une publication ou un commentaire. Toutes les décisions sont prises par des humains, motivées et contestables.
+        un profil, un message, une publication ou un commentaire. Toutes les décisions sont prises par des humains, motivées, notifiées et contestables une fois depuis ton espace.
       </p>
       <ul>
         <li><strong>Manquement léger</strong> (photo non conforme, ton déplacé) : contenu retiré et avertissement.</li>
