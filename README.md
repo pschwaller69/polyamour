@@ -106,10 +106,10 @@ Ensuite, **à chaque mise à jour de la branche `main`** (fusion d'une pull requ
 
 1. installe et construit l'application ;
 2. lance les tests de bout en bout sur une vraie base MariaDB (plus de 120 vérifications : inscription, validation, match, messages, signalements, sanctions, RGPD…) ;
-3. si tout est vert, envoie sur o2switch **uniquement les fichiers modifiés** et redémarre l'application ;
+3. si tout est vert, envoie la nouvelle version sur o2switch par FTP (avec reprise automatique en cas de coupure) et redémarre l’application ;
 4. vérifie que le site répond.
 
-Si un test échoue, rien n'est mis en ligne et la version précédente reste en place. Le premier envoi prend quelques minutes (environ 1 500 fichiers), les suivants sont bien plus rapides. Tu peux aussi relancer une mise en ligne à la main : Actions > « Tester et déployer sur o2switch » > **Run workflow**.
+Si un test échoue, rien n'est mis en ligne et la version précédente reste en place. Chaque envoi prend quelques minutes (environ 1 500 fichiers, 23 Mo). Tu peux aussi relancer une mise en ligne à la main : Actions > « Tester et déployer sur o2switch » > **Run workflow**.
 
 ### 7. Devenir administrateur
 
