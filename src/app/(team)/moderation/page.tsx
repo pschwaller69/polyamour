@@ -417,7 +417,7 @@ function Members() {
     <div className="space-y-4">
       <div className="flex gap-2">
         <input className={inputClass} placeholder="Pseudo ou ville" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="rounded-xl border border-ink-200 bg-white px-3 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className="rounded-xl border border-ink-200 bg-surface px-3 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Tous</option>
           {Object.entries(STATUS_LABELS).map(([k, v]) => (
             <option key={k} value={k}>
@@ -426,7 +426,7 @@ function Members() {
           ))}
         </select>
       </div>
-      <ul className="divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-white">
+      <ul className="divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-surface">
         {rows.map((r) => (
           <li key={r.id}>
             <Link href={`/moderation/membre/${r.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-ink-50">
@@ -465,7 +465,7 @@ function Log() {
   }, []);
   if (!rows) return <Spinner />;
   return (
-    <ul className="divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-white text-sm">
+    <ul className="divide-y divide-ink-100 rounded-2xl border border-ink-100 bg-surface text-sm">
       {rows.map((r) => (
         <li key={r.id} className="px-4 py-2.5">
           <span className="text-xs text-ink-400">{formatDate(r.created_at)}</span> · <strong>{names[r.moderator_id ?? ''] ?? '—'}</strong> · {r.action.replace(/_/g, ' ')}
