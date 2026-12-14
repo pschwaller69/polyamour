@@ -170,7 +170,7 @@ export const accountActions: Record<string, ActionDef> = {
       await q('UPDATE profiles SET pref_min_age = ?, pref_max_age = ?, pref_distance_km = ?, hidden = ?, match_enabled = ? WHERE id = ?', [
         Math.min(min, max),
         Math.max(min, max),
-        intOf(a.pref_distance_km, 5, 200, p.pref_distance_km),
+        a.pref_distance_km === 0 ? 0 : intOf(a.pref_distance_km, 5, 200, p.pref_distance_km || 50),
         a.hidden === undefined ? p.hidden : Boolean(a.hidden),
         a.match_enabled === undefined ? p.match_enabled : Boolean(a.match_enabled),
         ctx.userId,

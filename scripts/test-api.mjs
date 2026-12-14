@@ -250,6 +250,11 @@ try {
   check('filtre d’âge', !(await alice.ok('discover', { min_age: 18, max_age: 35 })).some((x) => x.id === bob.id));
   check('filtre de genre', (await alice.ok('discover', { genders: ['homme'] })).every((x) => x.gender === 'homme'));
   check('filtre de distance large', (await alice.ok('discover', { max_km: 200 })).length === found.length);
+  const anywhere = await alice.ok('discover', { max_km: 0 });
+  check('sans limite de distance : les membres lointains apparaissent', anywhere.some((x) => x.id === far.id) && anywhere[anywhere.length - 1].id === far.id);
+  await alice.ok('setPreferences', { pref_distance_km: 0 });
+  check('préférence « sans limite » enregistrée', (await alice.ok('me')).profile.pref_distance_km === 0);
+  await alice.ok('setPreferences', { pref_distance_km: 50 });
   check('photo validée visible par un membre actif', (await alice.file('photos', bob.photo.path)) === 200);
   check('photo invisible sans connexion', (await anon.file('photos', bob.photo.path)) === 404);
   check('photo invisible pour un profil en attente', (await pend.file('photos', bob.photo.path)) === 404);
