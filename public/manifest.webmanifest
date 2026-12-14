@@ -1,0 +1,17 @@
+{
+  "name": "Polyamour",
+  "short_name": "Polyamour",
+  "description": "Rencontres et communauté pour les relations multiples honnêtes, consenties et durables.",
+  "lang": "fr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf7f4",
+  "theme_color": "#5b2a4e",
+  "icons": [
+    {"src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
