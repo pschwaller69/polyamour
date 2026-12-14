@@ -70,23 +70,7 @@ jobs:
             echo "pret=oui" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Envoyer sur o2switch (FTP, uniquement les fichiers modifiés)
-        if: steps.ftp.outputs.pret == 'oui'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
-          local-dir: ./deploy/
-          server-dir: ${{ secrets.FTP_DIR }}
-          # node_modules doit être envoyé (il est exclu par défaut) ; tmp/ est envoyé à part, en dernier
-          exclude: |
-            **/.git*
-            **/.git*/**
-            tmp/**
-
-      - name: Redémarrer l'application
+      - name: Envoyer sur o2switch (FTP) puis redémarrer
         if: steps.ftp.outputs.pret == 'oui'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -95,10 +79,26 @@ jobs:
           FTP_DIR: ${{ secrets.FTP_DIR }}
           FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
         run: |
-          SSL=""; [ "$FTP_PROTOCOL" = "ftps" ] && SSL="--ssl-reqd"
-          curl -sS $SSL --ftp-create-dirs --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            -T deploy/tmp/restart.txt "ftp://$FTP_SERVER/${FTP_DIR%/}/tmp/restart.txt"
-          echo "Application redémarrée."
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          DIR="${FTP_DIR:-./}"
+          SSL="set ftp:ssl-allow no;"
+          [ "$FTP_PROTOCOL" = "ftps" ] && SSL="set ftp:ssl-force true; set ftp:ssl-protect-data true;"
+          # lftp : reprises automatiques en cas de coupure, envoi en parallèle.
+          # --delete ne s'applique qu'au sous-dossier app/ (qui n'appartient qu'à l'application),
+          # jamais au reste du dossier distant. tmp/restart.txt est envoyé en dernier : il redémarre l'application.
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp -c "
+            set net:max-retries 8; set net:reconnect-interval-base 5; set net:timeout 30;
+            set ftp:passive-mode true; $SSL
+            open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\";
+            mkdir -p -f \"$DIR\";
+            cd \"$DIR\";
+            mirror --reverse --delete --parallel=4 --no-perms deploy/app/ app/;
+            put deploy/server.js;
+            mkdir -p -f tmp;
+            put -O tmp deploy/tmp/restart.txt
+          "
+          echo "Fichiers envoyés, application redémarrée."
 
       - name: Vérifier que le site répond
         if: steps.ftp.outputs.pret == 'oui'
