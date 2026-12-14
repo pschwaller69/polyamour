@@ -13,9 +13,9 @@ export default function Discover() {
   const [km, setKm] = useState(profile?.pref_distance_km ?? 50);
   const [minAge, setMinAge] = useState(profile?.pref_min_age ?? 18);
   const [maxAge, setMaxAge] = useState(profile?.pref_max_age ?? 99);
-  const [lookingFor, setLookingFor] = useState<string[]>([]);
-  const [situation, setSituation] = useState<string>('');
-  const [genders, setGenders] = useState<string[]>([]);
+  const [lookingFor, setLookingFor] = useState<string[]>(profile?.pref_looking_for ?? []);
+  const [situation, setSituation] = useState<string>(profile?.pref_situation ?? '');
+  const [genders, setGenders] = useState<string[]>(profile?.pref_genders ?? []);
   const [showFilters, setShowFilters] = useState(false);
   const [list, setList] = useState<DiscoverRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +29,9 @@ export default function Discover() {
       setKm(profile.pref_distance_km);
       setMinAge(profile.pref_min_age);
       setMaxAge(profile.pref_max_age);
+      setLookingFor(profile.pref_looking_for ?? []);
+      setSituation(profile.pref_situation ?? '');
+      setGenders(profile.pref_genders ?? []);
       setSynced(true);
     }
   }, [profile, synced]);
@@ -60,7 +63,14 @@ export default function Discover() {
   const saveFilters = async () => {
     setShowFilters(false);
     if (profile) {
-      await call('setPreferences', { pref_distance_km: km, pref_min_age: minAge, pref_max_age: maxAge }).catch(() => {});
+      await call('setPreferences', {
+        pref_distance_km: km,
+        pref_min_age: minAge,
+        pref_max_age: maxAge,
+        pref_looking_for: lookingFor,
+        pref_genders: genders,
+        pref_situation: situation || null,
+      }).catch(() => {});
       await refresh();
     }
     setList(null);

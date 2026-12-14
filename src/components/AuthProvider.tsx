@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { readTheme, storeTheme } from '@/lib/theme';
 import { call } from '@/lib/api';
 import type { Profile } from '@/lib/types';
 
@@ -34,6 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const m = await call<Me | null>('me');
+      // Le thème choisi sur le compte suit sur tous les appareils.
+      const t = m?.profile?.theme;
+      if ((t === 'light' || t === 'dark') && readTheme() !== t) storeTheme(t);
       setMe(m);
       return m?.profile ?? null;
     } catch {

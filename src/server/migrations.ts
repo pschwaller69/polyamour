@@ -353,4 +353,14 @@ export const MIGRATIONS: { id: string; sql: string[] }[] = [
         (UUID(), 'quebec', 'Québec', 'Montréal, Québec et toute la francophonie canadienne.', 'region')`,
     ],
   },
+  {
+    id: '003_preferences',
+    sql: [
+      `ALTER TABLE profiles
+        ADD COLUMN pref_looking_for TEXT NULL,
+        ADD COLUMN pref_genders TEXT NULL,
+        ADD COLUMN pref_situation VARCHAR(16) NULL,
+        ADD COLUMN theme VARCHAR(8) NULL`,
+    ],
+  },
 ];

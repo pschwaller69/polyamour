@@ -52,6 +52,10 @@ export type ProfileRow = {
   pref_min_age: number;
   pref_max_age: number;
   pref_distance_km: number;
+  pref_looking_for: string[];
+  pref_genders: string[];
+  pref_situation: string | null;
+  theme: string | null;
   created_at: Date;
   updated_at: Date;
   last_seen_at: Date;
@@ -69,7 +73,7 @@ export function parseList(v: unknown): string[] {
 }
 
 const BOOL_COLS = ['verified', 'match_enabled', 'hidden', 'removed', 'auto_hidden', 'archived', 'my_reaction', 'author_verified', 'author_team', 'is_team', 'incoming'];
-const LIST_COLS = ['looking_for', 'relationship_style', 'review_flags'];
+const LIST_COLS = ['looking_for', 'relationship_style', 'review_flags', 'pref_looking_for', 'pref_genders'];
 
 /** Convertit une ligne MySQL (JSON texte, TINYINT) en objet JS propre. */
 export function clean<T>(row: Record<string, unknown>): T {

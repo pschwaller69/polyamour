@@ -255,6 +255,16 @@ try {
   await alice.ok('setPreferences', { pref_distance_km: 0 });
   check('préférence « sans limite » enregistrée', (await alice.ok('me')).profile.pref_distance_km === 0);
   await alice.ok('setPreferences', { pref_distance_km: 50 });
+  await alice.ok('setPreferences', { pref_looking_for: ['trouple', 'amitie'], pref_genders: ['femme'], pref_situation: 'solo', theme: 'dark' });
+  {
+    const pr = (await alice.ok('me')).profile;
+    check('filtres de découverte et thème mémorisés sur le compte',
+      pr.pref_distance_km === 50 && pr.pref_looking_for.join() === 'trouple,amitie' && pr.pref_genders.join() === 'femme' && pr.pref_situation === 'solo' && pr.theme === 'dark', pr);
+  }
+  await alice.ok('setPreferences', { hidden: false });
+  check('les autres réglages ne remettent pas les filtres à zéro', (await alice.ok('me')).profile.pref_looking_for.length === 2);
+  check('thème invalide refusé', !!(await alice.call('setPreferences', { theme: 'rose' })).error);
+  await alice.ok('setPreferences', { pref_looking_for: [], pref_genders: [], pref_situation: null, theme: null });
   check('photo validée visible par un membre actif', (await alice.file('photos', bob.photo.path)) === 200);
   check('photo invisible sans connexion', (await anon.file('photos', bob.photo.path)) === 404);
   check('photo invisible pour un profil en attente', (await pend.file('photos', bob.photo.path)) === 404);

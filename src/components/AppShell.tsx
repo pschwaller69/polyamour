@@ -128,6 +128,9 @@ export function AppShell({ children, requireTeam = false }: { children: ReactNod
           </Link>
           <ThemeToggle />
         </div>
+        <Link href="/charte" className="rounded-xl px-3 py-2 text-sm font-semibold text-ink-600 hover:bg-ink-50">
+          La charte
+        </Link>
         <AppVersion className="mt-2 px-3" />
       </aside>
 

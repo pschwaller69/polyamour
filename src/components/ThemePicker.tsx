@@ -1,5 +1,18 @@
 'use client';
+import { useAuth } from '@/components/AuthProvider';
+import { call } from '@/lib/api';
 import { useTheme, type ThemeChoice } from '@/lib/theme';
+
+/** Choix du thème, enregistré aussi sur le compte quand on est connecté (il suit alors sur tous les appareils). */
+function useAccountTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
+  const [choice, setLocal] = useTheme();
+  const { userId, profile } = useAuth();
+  const set = (c: ThemeChoice) => {
+    setLocal(c);
+    if (userId && profile) void call('setPreferences', { theme: c === 'system' ? null : c }).catch(() => {});
+  };
+  return [choice, set];
+}
 
 const options: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Automatique' },
@@ -8,7 +21,7 @@ const options: { value: ThemeChoice; label: string }[] = [
 ];
 
 export function ThemePicker() {
-  const [choice, setChoice] = useTheme();
+  const [choice, setChoice] = useAccountTheme();
   return (
     <div role="radiogroup" aria-label="Thème" className="inline-flex rounded-full border border-ink-200 bg-ink-50 p-1">
       {options.map((o) => (
@@ -31,7 +44,7 @@ export function ThemePicker() {
 
 /** Petit bouton lune/soleil pour basculer vite entre clair et sombre. */
 export function ThemeToggle({ className = '' }: { className?: string }) {
-  const [, setChoice] = useTheme();
+  const [, setChoice] = useAccountTheme();
   return (
     <button
       type="button"

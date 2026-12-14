@@ -9,7 +9,7 @@ import { InstallButton } from '@/components/InstallButton';
 import { NoticesList } from '@/components/Notices';
 import { ThemePicker } from '@/components/ThemePicker';
 import { Alert, Badge, Button, Card } from '@/components/ui';
-import { formatDate, REPORT_REASONS } from '@/lib/labels';
+import { CHARTER, formatDate, REPORT_REASONS } from '@/lib/labels';
 import { currentSubscription, disablePush, enablePush, pushAvailable } from '@/lib/push';
 import { call, errorMessage } from '@/lib/api';
 
@@ -109,12 +109,28 @@ export default function Settings() {
         <NoticesList userId={profile.id} />
       </Card>
 
+      <Card className="space-y-3">
+        <h2 className="text-lg font-bold">La charte</h2>
+        <ul className="space-y-1 text-sm text-ink-700">
+          {CHARTER.map((c) => (
+            <li key={c.title}>
+              <strong>{c.title}</strong> : {c.text}
+            </li>
+          ))}
+        </ul>
+        <Link href="/charte" className="inline-block text-sm font-semibold text-plum-700 hover:underline">
+          Lire la charte complète
+        </Link>
+      </Card>
+
       <Card className="space-y-4">
         <h2 className="text-lg font-bold">Application</h2>
         <div className="space-y-2">
           <p className="text-sm font-semibold text-ink-800">Thème</p>
           <ThemePicker />
-          <p className="text-xs text-ink-500">« Automatique » suit le réglage clair ou sombre de ton appareil.</p>
+          <p className="text-xs text-ink-500">
+            « Automatique » suit le réglage clair ou sombre de ton appareil. « Clair » et « Sombre » sont retenus sur ton compte, sur tous tes appareils.
+          </p>
         </div>
         <div className="space-y-2">
           <p className="text-sm font-semibold text-ink-800">Installation</p>
