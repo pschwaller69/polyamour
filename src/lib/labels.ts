@@ -119,6 +119,7 @@ export const NOTICE_LABELS: Record<string, string> = {
   photo_refusee: 'Photo refusée',
   verification: 'Vérification',
   recours: 'Réponse à ton recours',
+  signalement: 'Suite à ton signalement',
 };
 
 export const APPEALABLE = ['refus', 'avertissement', 'suspension', 'bannissement', 'contenu_retire', 'photo_refusee'];

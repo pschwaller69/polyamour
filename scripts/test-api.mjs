@@ -389,6 +389,7 @@ try {
   check('3 personnes différentes : masqué automatiquement', !(await bob.ok('feed')).some((p) => p.id === post.id));
   for (const rep of (await mod.ok('modReports')).filter((x) => x.target_id === post.id)) await mod.ok('modResolveReport', { id: rep.id, status: 'dismissed', resolution: 'Rien d’anormal' });
   check('classé sans suite : remis en ligne', (await bob.ok('feed')).some((p) => p.id === post.id));
+  check('auteur·rice du signalement informé·e du classement', (await chloe.ok('myNotices')).some((n) => n.kind === 'signalement'));
   const post2 = await bob.ok('createPost', { body: 'Contenu problématique' });
   await alice.ok('report', { type: 'post', id: post2.id, reason: 'menace' });
   check('menace : masquage immédiat', !(await chloe.ok('feed')).some((p) => p.id === post2.id));
@@ -408,6 +409,7 @@ try {
   check('membre suspendu : plus d’accès', (await bob.call('discover')).status === 403);
   check('membre suspendu : masqué de la découverte', !(await alice.ok('discover', { max_km: 200 })).some((x) => x.id === bob.id));
   check('signalement résolu par la sanction', !(await mod.ok('modReports')).some((x) => x.id === rep3.id));
+  check('auteur·rice du signalement informé·e, sans détail de la sanction', (await alice.ok('myNotices')).some((n) => n.kind === 'signalement' && !n.message.includes('suspension')));
   const susp = (await bob.ok('myNotices')).find((n) => n.kind === 'suspension');
   check('recours trop court refusé', !!(await bob.call('appealNotice', { id: susp.id, text: 'non' })).error);
   await bob.ok('appealNotice', { id: susp.id, text: 'Je reconnais avoir insisté, je ne recommencerai pas.' });
@@ -469,6 +471,10 @@ try {
   check('tâche de conservation : secret requis', (await fetch(`${BASE}/api/cron?secret=faux`)).status === 403);
   const cron = await (await fetch(`${BASE}/api/cron?secret=secret-de-test`)).json();
   check('tâche de conservation exécutée', typeof cron.comptes_supprimes === 'number', cron);
+  await conn.query("UPDATE reports SET handled_at = UTC_TIMESTAMP() - INTERVAL 13 MONTH WHERE id = ?", [rep3.id]);
+  const cron2 = await (await fetch(`${BASE}/api/cron?secret=secret-de-test`)).json();
+  const [[oldRep]] = await conn.query('SELECT COUNT(*) AS n FROM reports WHERE id = ?', [rep3.id]);
+  check('signalement traité depuis plus d’un an effacé', cron2.signalements >= 1 && Number(oldRep.n) === 0, cron2);
   const [[u1]] = await conn.query("SELECT COUNT(*) AS n FROM reports WHERE target_user_id = ? OR reporter_id = ?", [alice.id, alice.id]);
   check('des signalements concernent Alice avant suppression', Number(u1.n) > 0);
   const addReport = (id, reporter, target, severity) =>
