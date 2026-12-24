@@ -4,7 +4,8 @@ import {
   oneOf, ORIENTATIONS, str, STYLES, ageOf, clean, cleanAll, type ProfileRow,
 } from '../core';
 import { exec, one, q, tx, uuid } from '../db';
-import { removeFile, removeUserFiles } from '../files';
+import { eraseUser } from '../erase';
+import { removeFile } from '../files';
 import type { ActionDef, Ctx } from './types';
 
 const own = (ctx: Ctx) => ctx.profile ?? fail('Crée d’abord ton profil.');
@@ -48,7 +49,6 @@ function profileFields(a: Record<string, unknown>) {
 
 function computeFlags(old: string[], f: { display_name: string; bio: string; motivation: string; scenario_answer: string; boundaries: string }) {
   const flags = detectFlags([f.display_name, f.bio, f.motivation, f.scenario_answer, f.boundaries].join(' '));
-  if (f.motivation.length >= 1 && f.motivation.length <= 200) flags.push('reponses_courtes');
   if (f.motivation && f.motivation === f.scenario_answer) flags.push('copier_coller');
   const fresh = flags.filter((x) => !old.includes(x));
   return fresh.length ? { flags: Array.from(new Set([...old, ...flags])), changed: true } : { flags: old, changed: false };
@@ -60,14 +60,20 @@ function computeFlags(old: string[], f: { display_name: string; bio: string; mot
  */
 async function promoteFirstAdmins(userId: string, email: string, p: ProfileRow) {
   const list = (process.env.ADMIN_EMAILS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
-  if (!list.includes(email.toLowerCase()) || p.role === 'admin') return;
+  if (!list.includes(email.toLowerCase())) return;
+  // Le rôle peut être donné avant l'envoi du dossier (brouillon) : le profil est validé dès qu'il passe en attente.
+  const promote = p.role !== 'admin';
+  const activate = ['pending', 'needs_info'].includes(p.status);
+  if (!promote && !activate) return;
   await tx(async (c) => {
-    await c.query("UPDATE profiles SET role = 'admin' WHERE id = ?", [userId]);
-    if (['pending', 'needs_info'].includes(p.status)) {
+    if (promote) {
+      await c.query("UPDATE profiles SET role = 'admin' WHERE id = ?", [userId]);
+      await c.query("INSERT INTO moderation_log (moderator_id, action, target_user_id, target_type, target_id, note) VALUES (NULL, 'role_admin', ?, 'profile', ?, 'ADMIN_EMAILS')", [userId, userId]);
+    }
+    if (activate) {
       await c.query("UPDATE profiles SET status = 'active', activated_at = COALESCE(activated_at, UTC_TIMESTAMP(3)) WHERE id = ?", [userId]);
       await c.query("UPDATE photos SET status = 'approved', reviewed_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND status = 'pending'", [userId]);
     }
-    await c.query("INSERT INTO moderation_log (moderator_id, action, target_user_id, target_type, target_id, note) VALUES (NULL, 'role_admin', ?, 'profile', ?, 'ADMIN_EMAILS')", [userId, userId]);
   });
 }
 
@@ -143,10 +149,8 @@ export const accountActions: Record<string, ActionDef> = {
       if (!['draft', 'needs_info'].includes(p.status)) fail('Ton dossier a déjà été envoyé.');
       if (!p.charter_accepted_at || !p.sensitive_data_consent_at || !p.terms_accepted_at) fail('La charte, les CGU et le consentement sont obligatoires.');
       if (!p.looking_for.length) fail('Indique ce que tu cherches.');
-      if (p.motivation.trim().length < 150) fail('Ta présentation de ton rapport au polyamour doit faire au moins 150 caractères.');
-      if (p.scenario_answer.trim().length < 30) fail('Réponds à la mise en situation en quelques phrases.');
+      if (p.motivation.trim().length < 15) fail('Dis-nous en une phrase ce que tu viens chercher ici.');
       if (p.relationship_status === 'en_relation' && p.partners_informed !== 'oui') fail('Sur Polyamour, tes partenaires actuel·les doivent être au courant de ta démarche.');
-      if (p.bio.trim().length < 50) fail('Écris une présentation d’au moins 50 caractères.');
       const n = await one<{ n: number }>("SELECT COUNT(*) AS n FROM photos WHERE user_id = ? AND status <> 'rejected'", [ctx.userId]);
       if (!Number(n?.n)) fail('Ajoute au moins une photo où ton visage est visible.');
       const { flags } = computeFlags(p.review_flags, p);
@@ -164,14 +168,26 @@ export const accountActions: Record<string, ActionDef> = {
       const p = own(ctx);
       const min = intOf(a.pref_min_age, 18, 99, p.pref_min_age);
       const max = intOf(a.pref_max_age, 18, 99, p.pref_max_age);
-      await q('UPDATE profiles SET pref_min_age = ?, pref_max_age = ?, pref_distance_km = ?, hidden = ?, match_enabled = ? WHERE id = ?', [
+      const lookingFor = a.pref_looking_for === undefined ? p.pref_looking_for : listOf(a.pref_looking_for ?? [], LOOKING_FOR, 'intentions');
+      const genders = a.pref_genders === undefined ? p.pref_genders : listOf(a.pref_genders ?? [], GENDERS, 'genres');
+      const situation = a.pref_situation === undefined ? p.pref_situation : a.pref_situation ? oneOf(a.pref_situation, ['solo', 'en_relation'] as const, 'situation') : null;
+      const theme = a.theme === undefined ? p.theme : a.theme ? oneOf(a.theme, ['light', 'dark'] as const, 'thème') : null;
+      await q(
+        `UPDATE profiles SET pref_min_age = ?, pref_max_age = ?, pref_distance_km = ?, pref_looking_for = ?, pref_genders = ?, pref_situation = ?,
+           theme = ?, hidden = ?, match_enabled = ? WHERE id = ?`,
+        [
         Math.min(min, max),
         Math.max(min, max),
-        intOf(a.pref_distance_km, 5, 200, p.pref_distance_km),
+        a.pref_distance_km === undefined ? p.pref_distance_km : a.pref_distance_km === 0 ? 0 : intOf(a.pref_distance_km, 5, 200, p.pref_distance_km || 50),
+        JSON.stringify(lookingFor ?? []),
+        JSON.stringify(genders ?? []),
+        situation,
+        theme,
         a.hidden === undefined ? p.hidden : Boolean(a.hidden),
         a.match_enabled === undefined ? p.match_enabled : Boolean(a.match_enabled),
         ctx.userId,
-      ]);
+        ],
+      );
       return loadProfile(ctx.userId);
     },
   },
@@ -359,9 +375,7 @@ export const accountActions: Record<string, ActionDef> = {
   deleteAccount: {
     level: 'user',
     run: async (ctx) => {
-      await removeUserFiles(ctx.userId);
-      // Les images jointes aux publications sont dans le dossier du membre : déjà supprimées.
-      await q('DELETE FROM users WHERE id = ?', [ctx.userId]);
+      await eraseUser(ctx.userId);
       return { ok: true };
     },
   },

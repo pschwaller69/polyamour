@@ -74,18 +74,18 @@ export function PhotoManager({ userId, onChange }: { userId: string; onChange?: 
             </div>
             <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-gradient-to-t from-black/60 p-2">
               {i > 0 && p.status !== 'rejected' ? (
-                <button onClick={() => makeFirst(p)} disabled={busy} className="rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold text-ink-800">
+                <button onClick={() => makeFirst(p)} disabled={busy} className="rounded-full bg-surface/90 px-2 py-1 text-[11px] font-semibold text-ink-800">
                   En premier
                 </button>
               ) : (
                 <span />
               )}
-              <button onClick={() => remove(p)} disabled={busy} className="rounded-full bg-white/90 px-2 py-1 text-[11px] font-semibold text-red-700">
+              <button onClick={() => remove(p)} disabled={busy} className="rounded-full bg-surface/90 px-2 py-1 text-[11px] font-semibold text-red-700">
                 Supprimer
               </button>
             </div>
             {p.status === 'rejected' && p.rejection_reason && (
-              <p className="absolute inset-x-2 top-9 rounded-lg bg-white/90 p-1.5 text-[11px] text-red-800">{p.rejection_reason}</p>
+              <p className="absolute inset-x-2 top-9 rounded-lg bg-surface/90 p-1.5 text-[11px] text-red-800">{p.rejection_reason}</p>
             )}
           </div>
         ))}

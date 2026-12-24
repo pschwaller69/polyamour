@@ -131,7 +131,7 @@ export default function Conversation() {
           const mine = m.sender_id === me;
           return (
             <div key={m.id} className={`group flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-[15px] ${mine ? 'rounded-br-md bg-plum-700 text-white' : 'rounded-bl-md bg-white text-ink-900 shadow-sm'}`}>
+              <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-[15px] ${mine ? 'rounded-br-md bg-plum-700 text-white' : 'rounded-bl-md bg-surface text-ink-900 shadow-sm'}`}>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 <p className={`mt-0.5 text-[10px] ${mine ? 'text-plum-200' : 'text-ink-400'}`}>
                   {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
@@ -166,7 +166,7 @@ export default function Conversation() {
           rows={1}
           maxLength={4000}
           placeholder="Écris ton message…"
-          className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-ink-200 bg-white px-4 py-2.5 text-[15px] focus:border-plum-500 focus:outline-none"
+          className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-ink-200 bg-surface px-4 py-2.5 text-[15px] focus:border-plum-500 focus:outline-none"
         />
         <Button type="submit" disabled={busy || !text.trim()}>
           Envoyer

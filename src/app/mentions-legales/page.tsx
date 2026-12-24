@@ -1,5 +1,5 @@
 import { Fill, LegalPage, Mail } from '@/components/LegalPage';
-import { LEGAL } from '@/lib/legal';
+import { isPro, LEGAL } from '@/lib/legal';
 
 export const metadata = { title: 'Mentions légales' };
 
@@ -14,38 +14,48 @@ export default function Mentions() {
       </p>
 
       <h2>Éditeur du service</h2>
-      <ul>
-        <li>
-          <Fill value={e.name} label="raison sociale, ou prénom et nom suivis de « EI »" />
-          {e.kind !== 'personne' && (
-            <>
-              {' '}
-              · <Fill value={e.legalForm} label="forme juridique et capital social" />
-            </>
-          )}
-        </li>
-        <li>
-          Adresse : <Fill value={e.address} label="adresse postale" />
-        </li>
-        <li>
-          Immatriculation : <Fill value={e.registration} label="SIREN et RCS, ou RNE" />
-          {e.vat && <> · TVA intracommunautaire : {e.vat}</>}
-        </li>
-        <li>
-          Téléphone : <Fill value={e.phone} label="numéro de téléphone" />
-        </li>
-        <li>
-          E-mail : <Mail to={LEGAL.contactEmail} />
-        </li>
-        <li>
-          Directeur ou directrice de la publication : <Fill value={e.publicationDirector} label="nom" />
-        </li>
-      </ul>
+      {isPro() ? (
+        <ul>
+          <li>
+            <Fill value={e.name} label="raison sociale, ou prénom et nom suivis de « EI »" /> ·{' '}
+            <Fill value={e.legalForm} label="forme juridique et capital social" />
+          </li>
+          <li>
+            Adresse : <Fill value={e.address} label="adresse postale" />
+          </li>
+          <li>
+            Immatriculation : <Fill value={e.registration} label="SIREN et RCS, ou RNE" />
+            {e.vat && <> · TVA intracommunautaire : {e.vat}</>}
+          </li>
+          <li>
+            Téléphone : <Fill value={e.phone} label="numéro de téléphone" />
+          </li>
+          <li>
+            E-mail : <Mail to={LEGAL.contactEmail} />
+          </li>
+          <li>
+            Directeur ou directrice de la publication : <Fill value={e.publicationDirector} label="nom" />
+          </li>
+        </ul>
+      ) : (
+        <>
+          <p>
+            {LEGAL.site.name} est édité à titre non professionnel, sans but lucratif, par <Fill value={e.name} label="prénom et nom" />,
+            également directeur de la publication et responsable du traitement des données personnelles. Contact :{' '}
+            <Mail to={LEGAL.contactEmail} />.
+          </p>
+          <p>
+            Conformément à l’article 6 de la LCEN, l’éditeur non professionnel a communiqué ses coordonnées complètes à l’hébergeur
+            ci-dessous, qui les tient à la disposition de l’autorité judiciaire.
+          </p>
+        </>
+      )}
 
       <h2>Hébergement</h2>
       <p>
-        L’application, la base de données, les photos et les e-mails sont hébergés par {LEGAL.host.name}, {LEGAL.host.address} · téléphone{' '}
-        {LEGAL.host.phone} · {LEGAL.host.url.replace('https://', '')}. Les serveurs sont situés en France.
+        L’application, la base de données, les photos et les e-mails sont hébergés par {LEGAL.host.name}, {LEGAL.host.address} ·{' '}
+        {LEGAL.host.registration} · téléphone {LEGAL.host.phone} · {LEGAL.host.url.replace('https://', '')}. Les serveurs sont situés en
+        France.
       </p>
 
       <h2>Point de contact unique</h2>

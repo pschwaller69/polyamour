@@ -1,6 +1,7 @@
 import 'server-only';
 import { exec, q } from './db';
-import { removeFile, removeUserFiles } from './files';
+import { eraseUser, purgeOldReports, scrubOrphanReports } from './erase';
+import { removeFile } from './files';
 import { mails, sendMail, siteUrl } from './mail';
 
 /**
@@ -33,10 +34,7 @@ export async function purgeRetention() {
         OR (p.id IS NOT NULL AND p.status = 'draft' AND p.updated_at < UTC_TIMESTAMP(3) - INTERVAL 90 DAY)
         OR (p.id IS NULL AND u.created_at < UTC_TIMESTAMP(3) - INTERVAL 90 DAY)`,
   );
-  for (const u of old) {
-    await removeUserFiles(u.id);
-    await exec('DELETE FROM users WHERE id = ?', [u.id]);
-  }
+  for (const u of old) await eraseUser(u.id);
   out.comptes_supprimes = old.length;
 
   const verifs = await q<{ path: string | null }>(
@@ -44,8 +42,9 @@ export async function purgeRetention() {
   );
   for (const v of verifs) await removeFile('verifications', v.path);
   out.verifications = (await exec("DELETE FROM verification_requests WHERE status IN ('approved', 'rejected') AND decided_at < UTC_TIMESTAMP(3) - INTERVAL 30 DAY")).affectedRows;
+  out.signalements_vides = await scrubOrphanReports();
+  out.signalements = await purgeOldReports();
   out.journal = (await exec('DELETE FROM moderation_log WHERE created_at < UTC_TIMESTAMP(3) - INTERVAL 1 YEAR')).affectedRows;
-  out.signalements = (await exec("DELETE FROM reports WHERE status <> 'open' AND handled_at < UTC_TIMESTAMP(3) - INTERVAL 1 YEAR")).affectedRows;
   await exec('DELETE FROM sessions WHERE expires_at < UTC_TIMESTAMP(3)');
   await exec('DELETE FROM auth_tokens WHERE expires_at < UTC_TIMESTAMP(3) - INTERVAL 1 DAY');
   await exec('DELETE FROM rate_events WHERE created_at < UTC_TIMESTAMP(3) - INTERVAL 1 DAY');

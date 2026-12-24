@@ -57,7 +57,7 @@ const server = spawn(process.execPath, ['server.js'], {
     SITE_URL: BASE,
     UPLOAD_DIR,
     CRON_SECRET: 'secret-de-test',
-    ADMIN_EMAILS: 'admin@test.fr',
+    ADMIN_EMAILS: 'admin@test.fr, admin2@test.fr',
     INSECURE_COOKIES: '1',
     IP_RATE_FACTOR: '100',
     SMTP_HOST: '',
@@ -114,7 +114,9 @@ class Client {
     return (await this.raw(`/api/files/${bucket}/${path}`)).status;
   }
 }
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...Array(200).fill(7), 0xff, 0xd9]);
+const JPEG = new Uint8Array(Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDhaKKK6z6A/9k=', 'base64'));
+// Même image avec position GPS et orientation 6 (photo prise en portrait).
+const JPEG_GPS = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/4QCURXhpZgAATU0AKgAAAAgAAgESAAMAAAABAAYAAIglAAQAAAABAAAAJgAAAAAABAABAAIAAAACTgAAAAACAAUAAAADAAAAXAADAAIAAAACRQAAAAAEAAUAAAADAAAAdAAAAAAAAAAtAAAAAQAAAC4AAAABAAAAAAAAAAEAAAAEAAAAAQAAADIAAAABAAAAAAAAAAH/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDhaKKK6z6A/9k=', 'base64');
 
 const PROFILE = (over = {}) => ({
   display_name: 'Membre',
@@ -142,7 +144,7 @@ const PROFILE = (over = {}) => ({
 async function member(email, over = {}, { submit = true } = {}) {
   const c = new Client(email);
   await c.ok('signup', { email, password: 'motdepasse-solide' });
-  await c.ok('confirmEmail', { token: lastLink(email, '/confirmer') });
+  await c.ok('confirmEmail', { token: lastLink(email, '/confirmer'), password: 'motdepasse-solide' });
   await c.ok('saveProfile', { ...PROFILE(over), accept_charter: true });
   const ph = await c.upload('photos');
   c.photo = ph.data;
@@ -166,8 +168,29 @@ try {
   check('mauvais mot de passe refusé', (await alice.call('login', { email: 'alice@test.fr', password: 'mauvais-mdp-123' })).status === 401);
   const tok = lastLink('alice@test.fr', '/confirmer');
   check('lien de confirmation envoyé', !!tok);
-  await alice.ok('confirmEmail', { token: tok });
-  check('jeton à usage unique', !!(await new Client('x').call('confirmEmail', { token: tok })).error);
+  const intrus = new Client('intrus');
+  await intrus.ok('signup', { email: 'alice@test.fr', password: 'motdepasse-intrus' });
+  check('confirmation : mot de passe demandé', (await new Client('x').call('confirmEmail', { token: tok })).status === 401);
+  check('inscription en double : le mot de passe de l’intrus n’est pas retenu', (await new Client('x').call('confirmEmail', { token: tok, password: 'motdepasse-intrus' })).status === 401);
+  await alice.ok('confirmEmail', { token: tok, password: 'motdepasse-solide' });
+  check('jeton à usage unique', !!(await new Client('x').call('confirmEmail', { token: tok, password: 'motdepasse-solide' })).error);
+  check('l’intrus ne peut pas se connecter', (await intrus.call('login', { email: 'alice@test.fr', password: 'motdepasse-intrus' })).status === 401);
+  // L'intrus s'inscrit en premier avec l'adresse de quelqu'un d'autre, qui demande ensuite un lien magique.
+  await intrus.ok('signup', { email: 'vic@test.fr', password: 'motdepasse-intrus' });
+  await new Client('vic').ok('magicLink', { email: 'vic@test.fr' });
+  check('lien magique : pas d’accès direct avant confirmation', lastLink('vic@test.fr', '/lien') === null);
+  const vic = new Client('vic');
+  await vic.ok('forgotPassword', { email: 'vic@test.fr' });
+  await vic.ok('resetPassword', { token: lastLink('vic@test.fr', '/nouveau-mot-de-passe'), password: 'motdepasse-de-vic' });
+  check('réinitialisation : le mot de passe de l’intrus est écarté', (await intrus.call('login', { email: 'vic@test.fr', password: 'motdepasse-intrus' })).status === 401);
+  const vic2 = new Client('vic2');
+  await vic2.ok('login', { email: 'vic@test.fr', password: 'motdepasse-de-vic' });
+  await vic.ok('forgotPassword', { email: 'vic@test.fr' });
+  const oldReset = lastLink('vic@test.fr', '/nouveau-mot-de-passe');
+  check('changement de mot de passe : actuel exigé', (await vic.call('changePassword', { password: 'encore-un-nouveau' })).status === 403);
+  await vic.ok('changePassword', { current: 'motdepasse-de-vic', password: 'encore-un-nouveau' });
+  check('changement : session en cours gardée, autres fermées', !!(await vic.call('me')).data && (await vic2.call('me')).data === null);
+  check('changement : anciens liens annulés', !!(await vic2.call('resetPassword', { token: oldReset, password: 'reprise-du-compte' })).error);
   check('session ouverte après confirmation', (await alice.ok('me')).email === 'alice@test.fr');
   await alice.ok('logout');
   check('déconnexion', (await alice.call('me')).data === null);
@@ -186,11 +209,16 @@ try {
   check('rôle non modifiable par le membre', (await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice' }), role: 'admin', status: 'active' })).role === 'member');
   check('envoi sans photo refusé', /photo/.test((await alice.call('submitProfile')).error ?? ''));
   check('fichier non JPEG refusé', !!(await alice.upload('photos', {}, new Uint8Array([1, 2, 3, 4]))).error);
+  const gps = await alice.upload('photos', {}, JPEG_GPS);
+  const served = Buffer.from(await (await alice.raw(`/api/files/photos/${gps.data.path}`)).arrayBuffer());
+  check('photo : position GPS retirée par le serveur, orientation gardée', served.length < JPEG_GPS.length && served.includes('Exif') && served.indexOf(Buffer.from([0x88, 0x25])) < 0 && served.indexOf(Buffer.from([0x25, 0x88])) < 0, served.length);
+  check('photo : données ajoutées après l’image retirées', !Buffer.from(await (await alice.raw(`/api/files/photos/${(await alice.upload('photos', {}, Buffer.concat([JPEG, Buffer.from('CACHE')]))).data.path}`)).arrayBuffer()).includes('CACHE'));
+  for (const x of await alice.ok('myPhotos')) await alice.ok('deletePhoto', { id: x.id });
   const ph = await alice.upload('photos');
   check('photo envoyée en attente', ph.data?.status === 'pending', ph);
   alice.photo = ph.data;
-  await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', motivation: 'Trop court.' }) });
-  check('motivation trop courte refusée', /150/.test((await alice.call('submitProfile')).error ?? ''));
+  await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', motivation: 'Court' }) });
+  check('motivation trop courte refusée', /une phrase/.test((await alice.call('submitProfile')).error ?? ''));
   await alice.ok('saveProfile', { ...PROFILE({ display_name: 'Alice', relationship_status: 'en_relation', partners_count: 1, partners_informed: 'non' }) });
   check('partenaires non informé·es : refus', /partenaires/.test((await alice.call('submitProfile')).error ?? ''));
   await alice.ok('saveProfile', PROFILE({ display_name: 'Alice' }));
@@ -205,6 +233,11 @@ try {
   const admin = await member('admin@test.fr', { display_name: 'Admin' });
   me = (await admin.ok('me')).profile;
   check('ADMIN_EMAILS : rôle admin et profil validé', me.role === 'admin' && me.status === 'active', me);
+  const admin2 = await member('admin2@test.fr', { display_name: 'Admin2' }, { submit: false });
+  check('ADMIN_EMAILS : rôle admin dès le brouillon', (await admin2.ok('me')).profile.role === 'admin');
+  await admin2.ok('submitProfile');
+  me = (await admin2.ok('me')).profile;
+  check('ADMIN_EMAILS : profil validé après l’envoi du dossier', me.role === 'admin' && me.status === 'active', me);
   const counts = await admin.ok('modCounts');
   check('file des inscriptions', counts.profiles >= 1, counts);
   const flagged = await member('flag@test.fr', { display_name: 'Flag', bio: 'Je cherche surtout un plan cul sans prise de tête, écris-moi sur snap.' + ' '.repeat(10) });
@@ -234,6 +267,8 @@ try {
   await admin.ok('modReviewProfile', { user: mod.id, decision: 'approve' });
   await admin.ok('adminSetRole', { user: mod.id, role: 'moderator' });
   check('un·e modérateur·rice ne valide pas son propre profil', !!(await admin.call('modReviewProfile', { user: admin.id, decision: 'approve' })).error);
+  check('modérateur·rice : ne peut pas refuser un·e admin', (await mod.call('modReviewProfile', { user: admin.id, decision: 'refuse', message: 'test' })).status === 403);
+  check('l’admin garde ses accès', (await admin.call('modCounts')).status === 200);
   check('rôle admin réservé aux admins', (await mod.call('adminSetRole', { user: bob.id, role: 'admin' })).status === 403);
 
   console.log('Découverte, likes, matchs');
@@ -245,6 +280,21 @@ try {
   check('filtre d’âge', !(await alice.ok('discover', { min_age: 18, max_age: 35 })).some((x) => x.id === bob.id));
   check('filtre de genre', (await alice.ok('discover', { genders: ['homme'] })).every((x) => x.gender === 'homme'));
   check('filtre de distance large', (await alice.ok('discover', { max_km: 200 })).length === found.length);
+  const anywhere = await alice.ok('discover', { max_km: 0 });
+  check('sans limite de distance : les membres lointains apparaissent', anywhere.some((x) => x.id === far.id) && anywhere[anywhere.length - 1].id === far.id);
+  await alice.ok('setPreferences', { pref_distance_km: 0 });
+  check('préférence « sans limite » enregistrée', (await alice.ok('me')).profile.pref_distance_km === 0);
+  await alice.ok('setPreferences', { pref_distance_km: 50 });
+  await alice.ok('setPreferences', { pref_looking_for: ['trouple', 'amitie'], pref_genders: ['femme'], pref_situation: 'solo', theme: 'dark' });
+  {
+    const pr = (await alice.ok('me')).profile;
+    check('filtres de découverte et thème mémorisés sur le compte',
+      pr.pref_distance_km === 50 && pr.pref_looking_for.join() === 'trouple,amitie' && pr.pref_genders.join() === 'femme' && pr.pref_situation === 'solo' && pr.theme === 'dark', pr);
+  }
+  await alice.ok('setPreferences', { hidden: false });
+  check('les autres réglages ne remettent pas les filtres à zéro', (await alice.ok('me')).profile.pref_looking_for.length === 2);
+  check('thème invalide refusé', !!(await alice.call('setPreferences', { theme: 'rose' })).error);
+  await alice.ok('setPreferences', { pref_looking_for: [], pref_genders: [], pref_situation: null, theme: null });
   check('photo validée visible par un membre actif', (await alice.file('photos', bob.photo.path)) === 200);
   check('photo invisible sans connexion', (await anon.file('photos', bob.photo.path)) === 404);
   check('photo invisible pour un profil en attente', (await pend.file('photos', bob.photo.path)) === 404);
@@ -425,7 +475,25 @@ try {
   const cron2 = await (await fetch(`${BASE}/api/cron?secret=secret-de-test`)).json();
   const [[oldRep]] = await conn.query('SELECT COUNT(*) AS n FROM reports WHERE id = ?', [rep3.id]);
   check('signalement traité depuis plus d’un an effacé', cron2.signalements >= 1 && Number(oldRep.n) === 0, cron2);
+  const [[u1]] = await conn.query("SELECT COUNT(*) AS n FROM reports WHERE target_user_id = ? OR reporter_id = ?", [alice.id, alice.id]);
+  check('des signalements concernent Alice avant suppression', Number(u1.n) > 0);
+  const addReport = (id, reporter, target, severity) =>
+    conn.query("INSERT INTO reports (id, reporter_id, target_type, target_id, target_user_id, reason, details, severity, snapshot) VALUES (?, ?, 'profile', ?, ?, 'autre', 'précision', ?, ?)", [
+      id, reporter, target, target, severity, JSON.stringify({ bio: 'BIO-CIBLE', conversation: [{ from: 'signalant', body: 'MSG-SIGNALANT' }, { from: 'signale', body: 'MSG-SIGNALE' }] }),
+    ]);
+  const repIds = ['1', '2', '3'].map((x) => `${x}0000000-0000-4000-8000-000000000000`);
+  await addReport(repIds[0], bob.id, alice.id, 2);
+  await addReport(repIds[1], bob.id, alice.id, 4);
+  await addReport(repIds[2], alice.id, bob.id, 2);
   await alice.ok('deleteAccount');
+  const [reps] = await conn.query('SELECT * FROM reports WHERE id IN (?, ?, ?) ORDER BY id', repIds);
+  check('signalement ordinaire vidé à la suppression du compte', reps[0].snapshot === '{}' && reps[0].details === '' && reps[0].target_id !== alice.id && reps[0].status === 'dismissed', reps[0]);
+  check('signalement grave ouvert conservé jusqu’à traitement', reps[1].status === 'open' && reps[1].snapshot.includes('MSG-SIGNALE'));
+  check('messages du compte supprimé retirés de ses signalements', !reps[2].snapshot.includes('MSG-SIGNALANT') && reps[2].snapshot.includes('MSG-SIGNALE'));
+  await mod.ok('modResolveReport', { id: repIds[1], status: 'resolved', resolution: 'Traité' });
+  await fetch(`${BASE}/api/cron?secret=secret-de-test`);
+  const [[after]] = await conn.query('SELECT snapshot, status FROM reports WHERE id = ?', [repIds[1]]);
+  check('signalement grave vidé une fois traité', after.snapshot === '{}' && after.status === 'resolved', after);
   check('compte supprimé', (await alice.call('me')).data === null);
   const [[left]] = await conn.query('SELECT COUNT(*) AS n FROM users WHERE email = ?', ['alice@test.fr']);
   check('données effacées en base', Number(left.n) === 0);

@@ -36,7 +36,7 @@ export function Composer({ groups, defaultGroup, onPosted }: { groups: Group[]; 
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-ink-100 bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-ink-100 bg-surface p-4">
       <textarea
         className={`${inputClass} border-0 px-0 focus:ring-0`}
         rows={3}
@@ -55,7 +55,7 @@ export function Composer({ groups, defaultGroup, onPosted }: { groups: Group[]; 
       )}
       <div className="flex flex-wrap items-center gap-2">
         {defaultGroup === undefined && (
-          <select className="rounded-full border border-ink-200 bg-white px-3 py-2 text-sm" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+          <select className="rounded-full border border-ink-200 bg-surface px-3 py-2 text-sm" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
             <option value="">Fil général</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -139,7 +139,7 @@ function PostCard({ post, onChanged }: { post: FeedPost; onChanged: () => void }
   };
 
   return (
-    <article className="space-y-3 rounded-2xl border border-ink-100 bg-white p-4">
+    <article className="space-y-3 rounded-2xl border border-ink-100 bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
         <Author id={post.author_id} name={post.author_name} photo={post.author_photo} verified={post.author_verified} team={post.author_team} date={post.created_at} />
         {post.group_slug && (

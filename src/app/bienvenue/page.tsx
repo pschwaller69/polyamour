@@ -232,7 +232,7 @@ export default function Onboarding() {
           <>
             <div>
               <h1 className="text-2xl font-bold text-ink-900">Ton profil</h1>
-              <p className="mt-2 text-ink-600">Sur Polyamour, les profils sont centrés sur le texte : prends le temps de te présenter.</p>
+              <p className="mt-2 text-ink-600">L’essentiel suffit pour commencer, tu pourras compléter ton profil plus tard.</p>
             </div>
             <IdentityFields d={d} set={set} lockBirthdate={!!profile && profile.status !== 'draft'} />
           </>

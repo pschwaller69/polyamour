@@ -49,7 +49,7 @@ export default function CommunityPage() {
                   .filter((g) => g.kind === kind)
                   .map((g) => (
                     <li key={g.id}>
-                      <Link href={`/communaute/${g.slug}`} className="block h-full rounded-2xl border border-ink-100 bg-white p-4 hover:border-plum-200">
+                      <Link href={`/communaute/${g.slug}`} className="block h-full rounded-2xl border border-ink-100 bg-surface p-4 hover:border-plum-200">
                         <p className="font-semibold text-ink-900">
                           {g.name} {mine.includes(g.id) && <span className="text-xs font-semibold text-plum-600">· membre</span>}
                         </p>

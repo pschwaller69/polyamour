@@ -15,8 +15,15 @@ export default function Privacy() {
 
       <h2>Qui est responsable de tes données ?</h2>
       <p>
-        <Fill value={e.name} label="nom de l’éditeur" />, <Fill value={e.address} label="adresse" />, est responsable des traitements décrits
-        ici. Pour toute question sur tes données : <Mail to={LEGAL.privacyEmail} />.
+        <Fill value={e.name} label="nom de l’éditeur" />
+        {e.kind === 'professionnel' && (
+          <>
+            , <Fill value={e.address} label="adresse" />
+          </>
+        )}
+        , qui édite {LEGAL.site.name}
+        {e.kind === 'particulier' ? ' à titre non professionnel' : ''}, est responsable des traitements décrits ici. Pour toute question sur
+        tes données : <Mail to={LEGAL.privacyEmail} />.
         {LEGAL.dpo && <> Délégué·e à la protection des données : {LEGAL.dpo}.</>}
       </p>
 
@@ -111,8 +118,8 @@ export default function Privacy() {
       <h2>Cookies</h2>
       <p>
         {LEGAL.site.name} n’utilise qu’un seul cookie, <code>pa_session</code>, strictement nécessaire pour te garder connecté·e (30 jours au
-        plus). Il est exempté de consentement. L’application installée garde aussi en cache des fichiers techniques pour fonctionner hors
-        ligne, sans donnée personnelle.
+        plus). Ton choix de thème (clair ou sombre) est retenu dans ton navigateur, sans être envoyé au serveur. L’application installée garde
+        aussi en cache des fichiers techniques pour fonctionner hors ligne, sans donnée personnelle. Tout cela est exempté de consentement.
       </p>
 
       <h2>Durées de conservation</h2>
@@ -122,6 +129,7 @@ export default function Privacy() {
         <li>Selfie de vérification : supprimé dès la décision ; la trace de la décision (sans image) est effacée 30 jours après.</li>
         <li>Messages : supprimés avec le compte de l’un ou l’autre des membres, ou à l’annulation du match.</li>
         <li>Signalements traités et journal de modération : 1 an.</li>
+        <li>Compte supprimé : tes contenus sont aussi effacés des signalements, sauf signalement grave encore ouvert (mineur, menace), conservé jusqu’à son traitement.</li>
         <li>Adresses IP de limitation des tentatives : 24 h. Sessions : 30 jours au plus.</li>
         <li>
           Sauvegardes de l’hébergeur : les données supprimées peuvent y subsister jusqu’à la fin de leur cycle de rotation (

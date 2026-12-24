@@ -61,7 +61,7 @@ export default function Messages() {
       )}
 
       {convos.length > 0 && (
-        <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-white">
+        <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-100 bg-surface">
           {convos.map((r) => (
             <li key={r.match_id}>
               <Link href={`/messages/${r.match_id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-plum-50/50">

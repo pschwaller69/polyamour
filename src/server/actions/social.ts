@@ -31,7 +31,9 @@ export const socialActions: Record<string, ActionDef> = {
     run: async (ctx, a) => {
       const me = ctx.profile!;
       if (!me.match_enabled) fail('Active la partie rencontres dans ton profil pour découvrir des membres.', 403);
-      const km = Math.min(200, Math.max(5, intOf(a.max_km, 5, 200, me.pref_distance_km)));
+      // 0 = sans limite de distance (personnes très mobiles).
+      const rawKm = a.max_km === 0 || a.max_km === '0' ? 0 : intOf(a.max_km, 5, 200, me.pref_distance_km || 0);
+      const km = rawKm === 0 ? 0 : Math.min(200, Math.max(5, rawKm));
       const minAge = intOf(a.min_age, 18, 99, me.pref_min_age);
       const maxAge = intOf(a.max_age, 18, 99, me.pref_max_age);
       const looking = a.looking_for ? listOf(a.looking_for, LOOKING_FOR, 'intentions') : [];
@@ -39,10 +41,14 @@ export const socialActions: Record<string, ActionDef> = {
       const genders = a.genders ? listOf(a.genders, GENDERS, 'genres') : [];
       const limit = intOf(a.limit, 1, 50, 30);
       // Pré-filtre rectangulaire (index), puis distance exacte en JS.
-      const dLat = km / 111;
-      const dLng = km / (111 * Math.max(0.1, Math.cos((me.lat * Math.PI) / 180)));
-      const params: unknown[] = [me.id, me.lat - dLat, me.lat + dLat, me.lng - dLng, me.lng + dLng, minAge, maxAge];
+      const params: unknown[] = [me.id, minAge, maxAge];
       let extra = '';
+      if (km) {
+        const dLat = km / 111;
+        const dLng = km / (111 * Math.max(0.1, Math.cos((me.lat * Math.PI) / 180)));
+        extra += ' AND p.lat BETWEEN ? AND ? AND p.lng BETWEEN ? AND ?';
+        params.push(me.lat - dLat, me.lat + dLat, me.lng - dLng, me.lng + dLng);
+      }
       if (situation) {
         extra += ' AND p.relationship_status = ?';
         params.push(situation);
@@ -57,20 +63,20 @@ export const socialActions: Record<string, ActionDef> = {
            p.looking_for, p.relationship_status, p.relationship_style, p.experience, p.verified, p.last_seen_at, ${AVATAR_SQL('p.id')} AS photo_path
          FROM profiles p
          WHERE p.id <> ? AND p.status = 'active' AND p.match_enabled = 1 AND p.hidden = 0
-           AND p.lat BETWEEN ? AND ? AND p.lng BETWEEN ? AND ?
            AND ${AGE_SQL('p.birthdate')} BETWEEN ? AND ? ${extra}
            AND EXISTS (SELECT 1 FROM photos ph WHERE ph.user_id = p.id AND ph.status = 'approved')
            AND ${NOT_BLOCKED_SQL('p.id')}
            AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.liker_id = ? AND l.liked_id = p.id)
            AND NOT EXISTS (SELECT 1 FROM passes s WHERE s.passer_id = ? AND s.passed_id = p.id AND s.created_at > UTC_TIMESTAMP(3) - INTERVAL 30 DAY)
            AND NOT EXISTS (SELECT 1 FROM matches m WHERE (m.user_a = ? AND m.user_b = p.id) OR (m.user_b = ? AND m.user_a = p.id))
+         ORDER BY ABS(p.lat - ?) + ABS(p.lng - ?)
          LIMIT 2000`,
-        params,
+        [...params, me.lat, me.lng],
       );
       return cleanAll<Record<string, unknown> & { lat: number; lng: number; looking_for: string[]; last_seen_at: Date }>(rows)
         .filter((r) => !looking.length || r.looking_for.some((x) => looking.includes(x)))
         .map((r) => ({ r, km: kmBetween(me.lat, me.lng, r.lat, r.lng) }))
-        .filter((x) => x.km <= km)
+        .filter((x) => !km || x.km <= km)
         .sort((x, y) => x.km - y.km || new Date(y.r.last_seen_at).getTime() - new Date(x.r.last_seen_at).getTime())
         .slice(0, limit)
         .map(({ r, km: d }) => {

@@ -45,7 +45,7 @@ export default function GroupPage() {
         <h1 className="text-2xl font-bold">{group.name}</h1>
         <p className="mt-1 text-white/90">{group.description}</p>
         <div className="mt-4 flex items-center gap-3">
-          <Button variant={member ? 'secondary' : 'primary'} onClick={toggle} className={member ? '' : 'bg-white !text-plum-800 hover:bg-plum-50'}>
+          <Button variant={member ? 'secondary' : 'primary'} onClick={toggle} className={member ? '' : 'bg-surface !text-plum-800 hover:bg-plum-50'}>
             {member ? 'Quitter le groupe' : 'Rejoindre le groupe'}
           </Button>
           <span className="text-sm text-white/80">

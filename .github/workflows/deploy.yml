@@ -70,23 +70,7 @@ jobs:
             echo "pret=oui" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Envoyer sur o2switch (FTP, uniquement les fichiers modifiés)
-        if: steps.ftp.outputs.pret == 'oui'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
-          local-dir: ./deploy/
-          server-dir: ${{ secrets.FTP_DIR }}
-          # node_modules doit être envoyé (il est exclu par défaut) ; tmp/ est envoyé à part, en dernier
-          exclude: |
-            **/.git*
-            **/.git*/**
-            tmp/**
-
-      - name: Redémarrer l'application
+      - name: Envoyer sur o2switch (FTP) puis redémarrer
         if: steps.ftp.outputs.pret == 'oui'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -95,10 +79,29 @@ jobs:
           FTP_DIR: ${{ secrets.FTP_DIR }}
           FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
         run: |
-          SSL=""; [ "$FTP_PROTOCOL" = "ftps" ] && SSL="--ssl-reqd"
-          curl -sS $SSL --ftp-create-dirs --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            -T deploy/tmp/restart.txt "ftp://$FTP_SERVER/${FTP_DIR%/}/tmp/restart.txt"
-          echo "Application redémarrée."
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          DIR="${FTP_DIR:-./}"
+          SSL="set ftp:ssl-allow no;"
+          [ "$FTP_PROTOCOL" = "ftps" ] && SSL="set ftp:ssl-force true; set ftp:ssl-protect-data true;"
+          # lftp : reprises automatiques en cas de coupure, envoi en parallèle.
+          # Les fichiers du navigateur (.next/static) sont envoyés d'abord et jamais supprimés : un onglet
+          # ou un processus encore sur l'ancienne version les trouve toujours. --delete ne s'applique
+          # qu'au reste du sous-dossier app/. tmp/restart.txt est envoyé en dernier : il redémarre
+          # l'application (et server.js s'arrête de lui-même s'il voit qu'il a changé).
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp -c "
+            set net:max-retries 8; set net:reconnect-interval-base 5; set net:timeout 30;
+            set ftp:passive-mode true; $SSL
+            open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\";
+            mkdir -p -f \"$DIR\";
+            cd \"$DIR\";
+            mirror --reverse --parallel=4 --no-perms deploy/app/.next/static/ app/.next/static/;
+            mirror --reverse --delete --parallel=4 --no-perms --exclude-glob .next/static/** deploy/app/ app/;
+            put deploy/server.js;
+            mkdir -p -f tmp;
+            put -O tmp deploy/tmp/restart.txt
+          "
+          echo "Fichiers envoyés, application redémarrée."
 
       - name: Vérifier que le site répond
         if: steps.ftp.outputs.pret == 'oui'
@@ -106,10 +109,32 @@ jobs:
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
           if [ -z "$SITE_URL" ]; then echo "Secret SITE_URL absent : vérification ignorée."; exit 0; fi
-          for i in $(seq 1 12); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H "origin: $SITE_URL" -d '{}' "$SITE_URL/api/rpc/me" || true)
-            if [ "$code" = "200" ]; then echo "Le site répond ($SITE_URL)."; exit 0; fi
+          BUILD_ID=$(cat .next/BUILD_ID)
+          # Le pare-feu d'o2switch (Tiger Protect) répond parfois 503 avec une page « Test de sécurité »
+          # aux robots comme GitHub : ces réponses-là sont réessayées, elles ne disent rien de l'appli.
+          get() { curl -s -m 20 -o /tmp/rep -w '%{http_code}' "$@" || echo 000; }
+          waf() { grep -q 'o2s-browser-check' /tmp/rep; }
+          vus_waf=0; vus_appli=0; code=000
+          for i in $(seq 1 30); do
+            code=$(get -X POST -H 'content-type: application/json' -H "origin: $SITE_URL" -d '{}' "$SITE_URL/api/rpc/me")
+            if waf; then vus_waf=$((vus_waf+1)); sleep 10; continue; fi
+            vus_appli=$((vus_appli+1))
+            c2=$(get "$SITE_URL/connexion")
+            if waf; then vus_waf=$((vus_waf+1)); sleep 10; continue; fi
+            if [ "$code" = "200" ] && [ "$c2" = "200" ] && grep -q "$BUILD_ID" /tmp/rep; then
+              # Tous les scripts de la page doivent se charger, sinon la page reste sur « Chargement… ».
+              cp /tmp/rep /tmp/page; bad=0
+              for js in $(grep -o '/_next/static/[^"]*\.js' /tmp/page | sort -u); do
+                for t in 1 2 3 4 5; do c=$(get "$SITE_URL$js"); waf || break; sleep 3; done
+                [ "$c" = "200" ] || { echo "Script introuvable ($c) : $js"; bad=1; }
+              done
+              if [ "$bad" = "0" ]; then echo "La nouvelle version est en ligne ($SITE_URL, $BUILD_ID)."; exit 0; fi
+            fi
             sleep 10
           done
-          echo "::error::Le site ne répond pas correctement après la mise en ligne (code $code). Regarde le journal de l'application dans cPanel."
+          if [ "$vus_appli" = "0" ]; then
+            echo "::warning::Le pare-feu d'o2switch a bloqué toutes les vérifications ($vus_waf essais) : impossible de confirmer la mise en ligne depuis GitHub. Vérifie le numéro de version en bas du menu du site."
+            exit 0
+          fi
+          echo "::error::La nouvelle version n'est pas servie correctement (dernier code $code, $vus_waf réponses du pare-feu). Dans cPanel, Setup Node.js App, clique sur Restart."
           exit 1

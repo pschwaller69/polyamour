@@ -102,13 +102,13 @@ export default function MemberPage() {
       {message && <Alert kind="success">{message}</Alert>}
       {error && <Alert kind="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white">
+      <div className="overflow-hidden rounded-3xl border border-ink-100 bg-surface">
         <div className="relative">
           <PrivateImage path={photos[photoIdx]?.path ?? card.photo_path} alt={`Photo de ${card.display_name}`} className="aspect-[4/5] w-full sm:aspect-[16/10]" />
           {photos.length > 1 && (
             <div className="absolute inset-x-0 top-2 flex justify-center gap-1.5">
               {photos.map((p, i) => (
-                <button key={p.id} onClick={() => setPhotoIdx(i)} aria-label={`Photo ${i + 1}`} className={`h-1.5 w-8 rounded-full ${i === photoIdx ? 'bg-white' : 'bg-white/50'}`} />
+                <button key={p.id} onClick={() => setPhotoIdx(i)} aria-label={`Photo ${i + 1}`} className={`h-1.5 w-8 rounded-full ${i === photoIdx ? 'bg-surface' : 'bg-surface/50'}`} />
               ))}
             </div>
           )}

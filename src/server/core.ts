@@ -52,6 +52,10 @@ export type ProfileRow = {
   pref_min_age: number;
   pref_max_age: number;
   pref_distance_km: number;
+  pref_looking_for: string[];
+  pref_genders: string[];
+  pref_situation: string | null;
+  theme: string | null;
   created_at: Date;
   updated_at: Date;
   last_seen_at: Date;
@@ -69,7 +73,7 @@ export function parseList(v: unknown): string[] {
 }
 
 const BOOL_COLS = ['verified', 'match_enabled', 'hidden', 'removed', 'auto_hidden', 'archived', 'my_reaction', 'author_verified', 'author_team', 'is_team', 'incoming'];
-const LIST_COLS = ['looking_for', 'relationship_style', 'review_flags'];
+const LIST_COLS = ['looking_for', 'relationship_style', 'review_flags', 'pref_looking_for', 'pref_genders'];
 
 /** Convertit une ligne MySQL (JSON texte, TINYINT) en objet JS propre. */
 export function clean<T>(row: Record<string, unknown>): T {
@@ -198,8 +202,8 @@ export const intOf = (v: unknown, min: number, max: number, def: number): number
 export const GENDERS = ['femme', 'homme', 'non_binaire', 'genderfluid', 'agenre', 'autre'] as const;
 export const ORIENTATIONS = ['hetero', 'bi', 'pan', 'gay', 'lesbienne', 'queer', 'ace', 'en_questionnement', 'autre'] as const;
 export const COUNTRIES = ['FR', 'BE', 'CH', 'CA', 'LU', 'MC', 'AUTRE'] as const;
-export const LOOKING_FOR = ['relation_durable', 'relation_secondaire', 'amitie', 'communaute'] as const;
-export const STYLES = ['hierarchique', 'non_hierarchique', 'anarchie_relationnelle', 'solo_poly', 'kitchen_table', 'parallele', 'en_decouverte'] as const;
+export const LOOKING_FOR = ['relation_durable', 'relation_secondaire', 'trouple', 'amitie', 'communaute'] as const;
+export const STYLES = ['hierarchique', 'non_hierarchique', 'anarchie_relationnelle', 'solo_poly', 'kitchen_table', 'parallele', 'trouple', 'polycule', 'en_decouverte'] as const;
 export const EXPERIENCES = ['curieux', 'debut', 'quelques_annees', 'experimente'] as const;
 export const PARTNER_LABELS = ['partenaire', 'partenaire_principal', 'nesting', 'amoureux', 'compagnon', 'metamour', 'ami_proche'] as const;
 export const REPORT_REASONS = ['sexe_uniquement', 'contenu_explicite', 'harcelement', 'insistance', 'faux_profil', 'tromperie', 'mineur', 'menace', 'haine', 'arnaque', 'spam', 'autre'] as const;

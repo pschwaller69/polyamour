@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LEGAL } from '@/lib/legal';
+import { BackToApp } from './BackToApp';
 import { Logo } from './Logo';
 
 export function LegalPage({ title, updated = LEGAL.updated, children }: { title: string; updated?: string; children: ReactNode }) {
@@ -9,6 +10,9 @@ export function LegalPage({ title, updated = LEGAL.updated, children }: { title:
       <Link href="/" className="mb-8 inline-block">
         <Logo />
       </Link>
+      <div>
+        <BackToApp />
+      </div>
       <h1 className="text-3xl font-extrabold text-ink-900">{title}</h1>
       <p className="mt-1 text-sm text-ink-500">Dernière mise à jour : {updated}</p>
       <div className="prose-legal mt-6">{children}</div>

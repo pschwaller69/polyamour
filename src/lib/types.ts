@@ -39,6 +39,10 @@ export interface Profile {
   pref_min_age: number;
   pref_max_age: number;
   pref_distance_km: number;
+  pref_looking_for: string[];
+  pref_genders: string[];
+  pref_situation: string | null;
+  theme: 'light' | 'dark' | null;
   created_at: string;
   last_seen_at: string;
 }

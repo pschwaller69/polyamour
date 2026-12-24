@@ -22,6 +22,7 @@ export const ORIENTATIONS: Record<string, string> = {
 export const LOOKING_FOR: Record<string, string> = {
   relation_durable: 'Relation durable',
   relation_secondaire: 'Relation secondaire',
+  trouple: 'Former ou rejoindre un trouple',
   amitie: 'Amitié',
   communaute: 'Échanges et communauté',
 };
@@ -38,6 +39,8 @@ export const STYLES: Record<string, string> = {
   solo_poly: 'Solo poly',
   kitchen_table: 'Kitchen table (tout le monde se connaît)',
   parallele: 'Relations parallèles',
+  trouple: 'Trouple / triade',
+  polycule: 'Polycule (plusieurs relations liées)',
   en_decouverte: 'Je découvre encore',
 };
 

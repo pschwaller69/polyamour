@@ -37,7 +37,7 @@ export function NoticesList({ userId }: { userId: string }) {
   return (
     <ul className="space-y-3">
       {notices.map((n) => (
-        <li key={n.id} className="rounded-2xl border border-ink-100 bg-white p-4">
+        <li key={n.id} className="rounded-2xl border border-ink-100 bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
             <Badge tone={['suspension', 'bannissement', 'refus'].includes(n.kind) ? 'red' : n.kind === 'validation' ? 'green' : 'plum'}>
               {NOTICE_LABELS[n.kind] ?? n.kind}

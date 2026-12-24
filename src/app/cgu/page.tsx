@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Fill, LegalPage, Mail } from '@/components/LegalPage';
-import { LEGAL } from '@/lib/legal';
+import { isPro, LEGAL } from '@/lib/legal';
 
 export const metadata = { title: 'Conditions générales d’utilisation' };
 
@@ -15,7 +15,7 @@ export default function CGU() {
       <h2>1. Objet et acceptation</h2>
       <p>
         Les présentes conditions générales d’utilisation (CGU) encadrent l’accès et l’utilisation de {LEGAL.site.name}, service en ligne de
-        rencontres et de communauté destiné aux personnes majeures polyamoureuses ou en non-monogamie éthique, édité par{' '}
+        rencontres et de communauté destiné aux personnes majeures polyamoureuses ou en non-monogamie éthique, édité{isPro() ? '' : ' à titre non professionnel'} par{' '}
         <Fill value={e.name} label="nom de l’éditeur" /> (voir les <Link href="/mentions-legales" className="underline">mentions légales</Link>
         ). Elles forment un contrat entre l’éditeur et chaque membre. La <Link href="/charte" className="underline">charte</Link> en fait partie
         intégrante. Créer un compte vaut acceptation des CGU et de la charte.
@@ -32,7 +32,7 @@ export default function CGU() {
       </ul>
       <p>
         {LEGAL.free
-          ? 'Le service est actuellement entièrement gratuit. Si une offre payante est proposée un jour, elle fera l’objet de conditions générales de vente distinctes, présentées avant tout paiement.'
+          ? 'Le service est entièrement gratuit. Si une offre payante est proposée un jour, elle fera l’objet de conditions générales de vente distinctes, présentées avant tout paiement.'
           : 'Les offres payantes sont régies par les conditions générales de vente.'}
       </p>
 
@@ -147,17 +147,22 @@ export default function CGU() {
         leur pays de résidence.
       </p>
       <p>
-        {LEGAL.free ? (
+        {!isPro() ? (
           <>
-            Le service étant gratuit, aucun médiateur de la consommation n’est désigné à ce jour.
+            Le service étant gratuit et édité à titre non professionnel, aucun médiateur de la consommation n’est désigné. À défaut d’accord,
+            le litige est porté devant les tribunaux compétents selon les règles de droit commun.
           </>
         ) : (
           <>
-            Médiateur de la consommation : <Fill value={LEGAL.mediator} label="nom et site du médiateur" />.
+            {LEGAL.free ? (
+              <>Le service étant gratuit, aucun médiateur de la consommation n’est désigné. </>
+            ) : (
+              <>Médiateur de la consommation : <Fill value={LEGAL.mediator} label="nom et site du médiateur" />. </>
+            )}
+            À défaut d’accord, le litige est porté devant les tribunaux compétents : pour un consommateur, celui de son domicile ou du lieu
+            du fait dommageable ; dans les autres cas, les tribunaux de <Fill value={LEGAL.court} label="ville du tribunal" />.
           </>
-        )}{' '}
-        À défaut d’accord, le litige est porté devant les tribunaux compétents : pour un consommateur, celui de son domicile ou du lieu du fait
-        dommageable ; dans les autres cas, les tribunaux de <Fill value={LEGAL.court} label="ville du tribunal" />.
+        )}
       </p>
     </LegalPage>
   );

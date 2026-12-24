@@ -22,8 +22,12 @@ export function LogoMark({ size = 32 }: { size?: number }) {
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2">
-      <LogoMark size={30} />
-      <span className="text-lg font-extrabold tracking-tight text-plum-900">Polyamour</span>
+      <LogoMark size={34} />
+      <span className="flex flex-col leading-none">
+        <span className="text-lg font-extrabold tracking-tight text-plum-900">Polyamour</span>
+        <span className="mt-0.5 text-xs font-semibold text-plum-700">Aimer à plusieurs</span>
+        <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-ink-500">Trouples</span>
+      </span>
     </span>
   );
 }
