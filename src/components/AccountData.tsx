@@ -58,7 +58,7 @@ export function AccountData() {
         <div className="space-y-4">
           <p className="text-sm text-ink-700">
             Ton profil, tes photos, tes matchs, tes messages, tes publications et tes commentaires seront supprimés immédiatement et
-            définitivement. Cela vaut aussi retrait de ton consentement au traitement de tes données.
+            définitivement. Seul un signalement grave encore ouvert (mineur, menace) est conservé jusqu’à son traitement. Cela vaut aussi retrait de ton consentement au traitement de tes données.
           </p>
           <Field label="Tape SUPPRIMER pour confirmer">
             <input className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} />

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { routeFor, useAuth } from '@/components/AuthProvider';
-import { Alert, Button } from '@/components/ui';
+import { Alert, Button, Field, inputClass } from '@/components/ui';
 import { call, errorMessage } from '@/lib/api';
 
 /**
@@ -15,17 +15,19 @@ function Confirm() {
   const router = useRouter();
   const token = useSearchParams().get('jeton');
   const { refresh } = useAuth();
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const go = async () => {
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await call('confirmEmail', { token });
+      await call('confirmEmail', { token, password });
       router.replace(routeFor(await refresh()));
-    } catch (e) {
-      setError(errorMessage(e));
+    } catch (err) {
+      setError(errorMessage(err));
       setBusy(false);
     }
   };
@@ -37,13 +39,22 @@ function Confirm() {
         {!token ? (
           <Alert kind="warning">Ce lien est incomplet.</Alert>
         ) : (
-          <Button onClick={go} disabled={busy} className="w-full">
-            {busy ? 'Un instant…' : 'Confirmer mon adresse'}
-          </Button>
+          <form onSubmit={go} className="space-y-4">
+            <Field label="Mot de passe" hint="Celui que tu as choisi à l’inscription.">
+              <input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
+            <Button type="submit" disabled={busy} className="w-full">
+              {busy ? 'Un instant…' : 'Confirmer mon adresse'}
+            </Button>
+          </form>
         )}
         <p className="text-center text-sm">
           <Link href="/connexion" className="text-plum-700 hover:underline">
             Retour à la connexion
+          </Link>
+          {' · '}
+          <Link href="/mot-de-passe" className="text-plum-700 hover:underline">
+            Mot de passe oublié ?
           </Link>
         </p>
       </div>

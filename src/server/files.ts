@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fail } from './core';
+import { stripJpeg } from './jpeg';
 
 export type Bucket = 'photos' | 'verifications' | 'community';
 export const BUCKETS: Bucket[] = ['photos', 'verifications', 'community'];
@@ -23,15 +24,15 @@ function full(bucket: Bucket, p: string) {
   return path.join(/*turbopackIgnore: true*/ uploadRoot(), bucket, checkPath(p));
 }
 
-const isJpeg = (b: Buffer) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-
 export async function saveFile(bucket: Bucket, userId: string, data: Buffer): Promise<string> {
   if (data.length > 5 * 1024 * 1024) fail('Image trop lourde (5 Mo maximum).');
-  if (!isJpeg(data)) fail('Format d’image invalide.');
+  // Le navigateur retire déjà les métadonnées ; le serveur le refait pour les envois qui ne passent pas par lui.
+  const cleaned = stripJpeg(data);
+  if (!cleaned) fail('Format d’image invalide.');
   const p = `${userId}/${crypto.randomUUID()}.jpg`;
   const f = full(bucket, p);
   await mkdir(path.dirname(f), { recursive: true });
-  await writeFile(f, data, { mode: 0o600 });
+  await writeFile(f, cleaned!, { mode: 0o600 });
   return p;
 }
 

@@ -125,8 +125,10 @@ export const moderationActions: Record<string, ActionDef> = {
       const decision = oneOf(a.decision, ['approve', 'needs_info', 'refuse'] as const, 'décision');
       const msg = opt(a.message);
       if (id === ctx.userId) fail('Un autre membre de l’équipe doit valider ton propre profil.');
-      const p = await one<{ status: string }>('SELECT status FROM profiles WHERE id = ?', [id]);
+      const p = await one<{ status: string; role: string }>('SELECT status, role FROM profiles WHERE id = ?', [id]);
       if (!p) fail('Profil introuvable.');
+      if (decision !== 'approve' && ['moderator', 'admin'].includes(p!.role) && !isAdmin(ctx.profile))
+        fail('Seul·e un·e admin peut agir sur le profil d’un membre de l’équipe.', 403);
       if (decision === 'approve') {
         if (!['pending', 'needs_info', 'active'].includes(p!.status)) fail(`Ce profil ne peut pas être validé dans son état actuel (${p!.status}).`);
         await tx(async (c) => {
