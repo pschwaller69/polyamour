@@ -13,26 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  diagnostic:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Diagnostic du site en ligne (temporaire)
-        continue-on-error: true
-        env:
-          SITE_URL: ${{ secrets.SITE_URL }}
-        run: |
-          for page in / /connexion /decouvrir /charte; do
-            html=$(curl -s -m 20 "$SITE_URL$page"); code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE_URL$page")
-            echo "::warning::PAGE $page code=$code taille=${#html} build=$(echo "$html" | grep -o '"b":"[^"]*"' | head -1) debut=$(echo "$html" | tr -d '\n' | grep -o '<body[^>]*>.\{0,200\}' | head -1 | tr -d '\"')"
-            for js in $(echo "$html" | grep -o '/_next/static/[^"]*\.\(js\|css\)' | sort -u); do
-              c=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE_URL$js"); [ "$c" = "200" ] || echo "::warning::MANQUE $page $c $js"
-            done
-          done
-          rsc=$(curl -s -m 20 -H 'RSC: 1' -o /dev/null -w '%{http_code} %{content_type}' "$SITE_URL/decouvrir"); echo "::warning::RSC /decouvrir $rsc"
-          me=$(curl -s -m 20 -X POST -H 'content-type: application/json' -H "origin: $SITE_URL" -d '{}' "$SITE_URL/api/rpc/me"); echo "::warning::ME ${me:0:200}"
-          ver=$(curl -s -m 20 "$SITE_URL/sw.js" | head -c 80 | tr -d '\n'); echo "::warning::SW $ver"
-
   tester-et-deployer:
     runs-on: ubuntu-latest
     services:
