@@ -4,7 +4,8 @@ import {
   oneOf, ORIENTATIONS, str, STYLES, ageOf, clean, cleanAll, type ProfileRow,
 } from '../core';
 import { exec, one, q, tx, uuid } from '../db';
-import { removeFile, removeUserFiles } from '../files';
+import { eraseUser } from '../erase';
+import { removeFile } from '../files';
 import type { ActionDef, Ctx } from './types';
 
 const own = (ctx: Ctx) => ctx.profile ?? fail('Crée d’abord ton profil.');
@@ -374,9 +375,7 @@ export const accountActions: Record<string, ActionDef> = {
   deleteAccount: {
     level: 'user',
     run: async (ctx) => {
-      await removeUserFiles(ctx.userId);
-      // Les images jointes aux publications sont dans le dossier du membre : déjà supprimées.
-      await q('DELETE FROM users WHERE id = ?', [ctx.userId]);
+      await eraseUser(ctx.userId);
       return { ok: true };
     },
   },

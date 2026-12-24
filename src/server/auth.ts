@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { exec, one, q, uuid } from './db';
 import { fail } from './core';
 
@@ -75,6 +75,14 @@ export async function currentUserId(): Promise<string | null> {
   return s?.user_id ?? null;
 }
 
+/** Après un changement de mot de passe : ferme les sessions (sauf la session en cours si demandé) et annule tous les liens déjà envoyés. */
+export async function revokeAccess(userId: string, keepCurrent: boolean): Promise<void> {
+  const t = keepCurrent ? (await cookies()).get(SESSION_COOKIE)?.value : undefined;
+  if (t) await q('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', [userId, sha256(t)]);
+  else await q('DELETE FROM sessions WHERE user_id = ?', [userId]);
+  await q('DELETE FROM auth_tokens WHERE user_id = ?', [userId]);
+}
+
 // ------------------------------------------------------------------ jetons (confirmation, réinitialisation, lien magique)
 export async function createAuthToken(userId: string, kind: 'verify' | 'reset' | 'magic', minutes: number): Promise<string> {
   const t = token();
@@ -82,15 +90,23 @@ export async function createAuthToken(userId: string, kind: 'verify' | 'reset' |
   return t;
 }
 
-export async function consumeAuthToken(t: unknown, kind: 'verify' | 'reset' | 'magic'): Promise<string> {
+/** Vérifie un jeton sans le consommer : renvoie l'identifiant du compte. */
+export async function peekAuthToken(t: unknown, kind: 'verify' | 'reset' | 'magic'): Promise<string> {
   if (typeof t !== 'string' || t.length < 20) fail('Lien invalide.');
   const row = await one<{ user_id: string }>(
     'SELECT user_id FROM auth_tokens WHERE token_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP(3)',
     [sha256(t as string), kind],
   );
   if (!row) fail('Ce lien a expiré ou a déjà servi. Redemande-en un nouveau.');
-  await q('UPDATE auth_tokens SET used_at = UTC_TIMESTAMP(3) WHERE token_hash = ?', [sha256(t as string)]);
   return row!.user_id;
+}
+
+export async function consumeAuthToken(t: unknown, kind: 'verify' | 'reset' | 'magic'): Promise<string> {
+  const userId = await peekAuthToken(t, kind);
+  // La condition « used_at IS NULL » garantit l'usage unique, même si deux requêtes arrivent en même temps.
+  const r = await exec('UPDATE auth_tokens SET used_at = UTC_TIMESTAMP(3) WHERE token_hash = ? AND used_at IS NULL', [sha256(t as string)]);
+  if (!r.affectedRows) fail('Ce lien a expiré ou a déjà servi. Redemande-en un nouveau.');
+  return userId;
 }
 
 // ------------------------------------------------------------------ limitation de débit
@@ -100,6 +116,19 @@ export async function rateLimit(key: string, max: number, windowSec: number, mes
   const r = await one<{ n: number }>('SELECT COUNT(*) AS n FROM rate_events WHERE rkey = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? SECOND', [key, windowSec]);
   if (Number(r?.n ?? 0) >= max) fail(message, 429);
   await exec('INSERT INTO rate_events (rkey) VALUES (?)', [key]);
+}
+
+/**
+ * Limite par adresse IP. Le début de X-Forwarded-For peut être inventé par le visiteur : seule la dernière adresse
+ * est ajoutée par le serveur web. On garde donc la limite stricte sur la première et on plafonne aussi la dernière,
+ * plus largement car elle peut être celle d'un relais de l'hébergeur commun à tous les visiteurs.
+ */
+export async function rateLimitIp(name: string, max: number, windowSec: number) {
+  const h = await headers();
+  const chain = (h.get('x-forwarded-for') ?? '').split(',').map((x) => x.trim().slice(0, 60)).filter(Boolean);
+  const first = chain[0] ?? h.get('x-real-ip')?.trim().slice(0, 60) ?? 'local';
+  if (chain.length > 1) await rateLimit(`${name}-edge-ip:${chain[chain.length - 1]}`, max * 20, windowSec);
+  await rateLimit(`${name}-ip:${first}`, max, windowSec);
 }
 
 export async function createUser(email: string, password: string): Promise<string> {

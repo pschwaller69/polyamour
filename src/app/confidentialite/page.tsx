@@ -44,7 +44,8 @@ export default function Privacy() {
       <ul>
         <li>Compte inactif depuis 2 ans : supprimé après un e-mail d’avertissement.</li>
         <li>Inscription jamais finalisée : supprimée après 90 jours.</li>
-        <li>Journaux de modération : 1 an.</li>
+        <li>Journaux de modération et signalements traités : 1 an.</li>
+        <li>Compte supprimé : tes contenus sont aussi effacés des signalements, sauf signalement grave encore ouvert (mineur, menace), conservé jusqu’à son traitement.</li>
         <li>Selfies de vérification : supprimés dès la décision.</li>
       </ul>
       <h2>Tes droits</h2>
