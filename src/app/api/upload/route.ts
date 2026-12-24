@@ -4,6 +4,7 @@ import { loadContext } from '@/server/actions';
 import { ensureMigrated, exec, one, q, uuid } from '@/server/db';
 import { removeFile, saveFile, type Bucket } from '@/server/files';
 import { sameOrigin } from '@/server/http';
+import { stripJpeg } from '@/server/jpeg';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     const file = form.get('file');
     if (!(file instanceof Blob)) fail('Fichier manquant.');
     if ((file as Blob).size > 5 * 1024 * 1024) fail('Image trop lourde (5 Mo maximum).');
-    const data = Buffer.from(await (file as Blob).arrayBuffer());
+    const data = stripJpeg(Buffer.from(await (file as Blob).arrayBuffer())) ?? fail('Format d’image invalide.');
 
     if (bucket === 'photos') {
       const n = await one<{ n: number }>("SELECT COUNT(*) AS n FROM photos WHERE user_id = ? AND status <> 'rejected'", [ctx!.userId]);

@@ -83,6 +83,10 @@ export const mails = {
     button: 'Me connecter',
     text: `Pour te connecter à Polyamour, ouvre ce lien (valable 15 minutes) :\n\n${link}\n\nSi tu n’as rien demandé, ignore cet e-mail.`,
   }),
+  passwordChanged: () => ({
+    subject: 'Ton mot de passe a été modifié',
+    text: `Le mot de passe de ton compte Polyamour vient d’être modifié et tes autres appareils ont été déconnectés.\n\nSi ce n’est pas toi, choisis tout de suite un nouveau mot de passe : ${siteUrl()}/mot-de-passe`,
+  }),
   notice: () => ({
     subject: 'Un message de l’équipe de modération',
     text: `L’équipe de modération de Polyamour t’a envoyé un message. Connecte-toi pour le lire : ${siteUrl()}/parametres`,
