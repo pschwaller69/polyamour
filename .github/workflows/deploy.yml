@@ -84,8 +84,10 @@ jobs:
           SSL="set ftp:ssl-allow no;"
           [ "$FTP_PROTOCOL" = "ftps" ] && SSL="set ftp:ssl-force true; set ftp:ssl-protect-data true;"
           # lftp : reprises automatiques en cas de coupure, envoi en parallèle.
-          # --delete ne s'applique qu'au sous-dossier app/ (qui n'appartient qu'à l'application),
-          # jamais au reste du dossier distant. tmp/restart.txt est envoyé en dernier : il redémarre l'application.
+          # Les fichiers du navigateur (.next/static) sont envoyés d'abord et jamais supprimés : un onglet
+          # ou un processus encore sur l'ancienne version les trouve toujours. --delete ne s'applique
+          # qu'au reste du sous-dossier app/. tmp/restart.txt est envoyé en dernier : il redémarre
+          # l'application (et server.js s'arrête de lui-même s'il voit qu'il a changé).
           export LFTP_PASSWORD="$FTP_PASSWORD"
           lftp -c "
             set net:max-retries 8; set net:reconnect-interval-base 5; set net:timeout 30;
@@ -93,7 +95,8 @@ jobs:
             open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\";
             mkdir -p -f \"$DIR\";
             cd \"$DIR\";
-            mirror --reverse --delete --parallel=4 --no-perms deploy/app/ app/;
+            mirror --reverse --parallel=4 --no-perms deploy/app/.next/static/ app/.next/static/;
+            mirror --reverse --delete --parallel=4 --no-perms --exclude-glob .next/static/** deploy/app/ app/;
             put deploy/server.js;
             mkdir -p -f tmp;
             put -O tmp deploy/tmp/restart.txt
@@ -106,10 +109,20 @@ jobs:
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
           if [ -z "$SITE_URL" ]; then echo "Secret SITE_URL absent : vérification ignorée."; exit 0; fi
+          BUILD_ID=$(cat .next/BUILD_ID)
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H "origin: $SITE_URL" -d '{}' "$SITE_URL/api/rpc/me" || true)
-            if [ "$code" = "200" ]; then echo "Le site répond ($SITE_URL)."; exit 0; fi
+            html=$(curl -s "$SITE_URL/connexion" || true)
+            if [ "$code" = "200" ] && echo "$html" | grep -q "$BUILD_ID"; then
+              # Tous les scripts de la page doivent se charger, sinon la page reste sur « Chargement… ».
+              bad=0
+              for js in $(echo "$html" | grep -o '/_next/static/[^"]*\.js' | sort -u); do
+                c=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$js" || true)
+                [ "$c" = "200" ] || { echo "Script introuvable ($c) : $js"; bad=1; }
+              done
+              if [ "$bad" = "0" ]; then echo "La nouvelle version est en ligne ($SITE_URL, $BUILD_ID)."; exit 0; fi
+            fi
             sleep 10
           done
-          echo "::error::Le site ne répond pas correctement après la mise en ligne (code $code). Regarde le journal de l'application dans cPanel."
+          echo "::error::La nouvelle version n'est pas servie correctement (code $code). Dans cPanel, Setup Node.js App, clique sur Restart."
           exit 1
